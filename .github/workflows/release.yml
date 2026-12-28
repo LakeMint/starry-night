@@ -8,6 +8,7 @@
 on:
   push:
     tags: ['v*']
+    branches: ['feat/win-service-mode', 'main']
   workflow_dispatch:
 
 jobs:
