@@ -113,6 +113,27 @@ function cursorOnDisplay(displayId) {
  * 自动把会话切回本机显示器，再试一次。
  */
 async function getDisplays() {
+  // Windows 且服务模式（StarryNightService）在线并检测到锁屏/Winlogon 安全桌面时，直接优先返回服务抓屏源
+  if (process.platform === 'win32' && !isFakeScreen()) {
+    try {
+      const sb = require('./service-bridge');
+      if (await sb.isLockedDesktop()) {
+        const primary = screen.getPrimaryDisplay();
+        const size = physicalSize(primary);
+        console.log('[displays] 检测到锁屏/安全桌面，直接使用系统服务抓屏源 service:0');
+        return [{
+          id: String(primary.id),
+          name: (primary.label && primary.label.trim()) || '锁屏桌面（服务模式）',
+          width: size.width,
+          height: size.height,
+          primary: true,
+          sourceId: 'service:0',
+          scaleFactor: primary.scaleFactor || 1,
+          bounds: Object.assign({}, primary.bounds),
+        }];
+      }
+    } catch (_) { /* ignore */ }
+  }
   const list = await getDisplaysOnce();
   if (list.length || process.platform !== 'win32' || isFakeScreen()) return list;
   let switched = false;

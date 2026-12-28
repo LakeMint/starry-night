@@ -1424,9 +1424,22 @@
     try {
       stream = await captureDisplay(state.current);
     } catch (e) {
-      log('抓屏失败', e);
-      close('capture-failed');
-      return;
+      log('常规抓屏失败，尝试回退到系统服务模式抓屏', e);
+      if (typeof ED.startServiceCapture === 'function' && String(state.current.sourceId || '').indexOf('service:') !== 0) {
+        try {
+          var svcInfo = typeof ED.getServiceDesktop === 'function' ? await ED.getServiceDesktop() : null;
+          log('服务状态', svcInfo ? JSON.stringify(svcInfo) : '不可用');
+          stream = await startServiceStream(state.current);
+          log('已切换为系统服务模式抓屏');
+        } catch (e2) {
+          log('系统服务模式抓屏也失败', e2);
+          close('capture-failed');
+          return;
+        }
+      } else {
+        close('capture-failed');
+        return;
+      }
     }
     state.stream = stream;
     state.track = stream.getVideoTracks()[0];

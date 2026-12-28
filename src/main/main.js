@@ -879,13 +879,16 @@ function registerIpc() {
     if (process.platform !== 'win32') return { ok: false, err: 'unsupported' };
     const sb = require('./service-bridge');
     const wc = e.sender;
-    return sb.startCapture(opts || {}, (frame) => {
+    log('[service] 启动系统服务抓屏：', JSON.stringify(opts || {}));
+    const res = await sb.startCapture(opts || {}, (frame) => {
       if (!wc || wc.isDestroyed()) {
         sb.stopCapture().catch(() => {});
         return;
       }
       try { wc.send('host:serviceFrame', frame); } catch (_) { /* ignore */ }
     });
+    log('[service] 启动系统服务抓屏结果：', JSON.stringify(res));
+    return res;
   });
 
   handle('host:stopServiceCapture', ['host'], async () => {
