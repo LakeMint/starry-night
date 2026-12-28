@@ -267,7 +267,7 @@ class SessionManager extends EventEmitter {
     }
   }
 
-  /** 关闭「允许他人远程协助」：立即结束所有被控会话（含待验证、待确认、进行中） */
+  /** 关闭「允许他人星轨互联」：立即结束所有被控会话（含待验证、待确认、进行中） */
   onAllowRemoteDisabled() {
     for (const h of Array.from(this.hosts.values())) {
       if (h.state === 'active') {
@@ -997,11 +997,11 @@ class SessionManager extends EventEmitter {
       width: 800,
       height: 600,
       show: SHOW_HOST,
-      title: `PP远程 - 被控会话 ${fmtId(h.peerId)}`,
+      title: `繁星 - 被控会话 ${fmtId(h.peerId)}`,
       skipTaskbar: !SHOW_HOST,
       webPreferences: baseWebPreferences('host-preload.js', {
         backgroundThrottling: false,
-        additionalArguments: devflags.FAKE_SCREEN ? ['--ppdesk-fake-screen', '--ppdesk-fake-screen-mode=' + devflags.FAKE_SCREEN_MODE] : [],
+        additionalArguments: devflags.FAKE_SCREEN ? ['--starry-night-fake-screen', '--starry-night-fake-screen-mode=' + devflags.FAKE_SCREEN_MODE] : [],
       }),
     });
     h.win = win;
@@ -1195,7 +1195,7 @@ class SessionManager extends EventEmitter {
         try { this.store.set({ uacHintPeers: [h.peerId].concat(shown).slice(0, 50) }); } catch (_) { /* ignore */ }
         this._deliverHost(h, {
           kind: 'toast',
-          msg: '提示：对方电脑弹出 UAC 授权框或前台是管理员程序时，无法远程操作（画面也可能暂停）。请让对方手动处理，或以管理员身份运行PP远程。',
+          msg: '提示：对方电脑弹出 UAC 授权框或前台是管理员程序时，无法远程操作（画面也可能暂停）。请让对方手动处理，或以管理员身份运行繁星。',
         });
       }
     }

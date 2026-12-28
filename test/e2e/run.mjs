@@ -1,6 +1,6 @@
-// PP远程 端到端测试：信令服务器 + 两个 Electron 实例（A 被控端 / B 控制端）
+// 繁星 端到端测试：信令服务器 + 两个 Electron 实例（A 被控端 / B 控制端）
 // 运行：npm run e2e
-// 被控端使用 PPDESK_FAKE_SCREEN / PPDESK_FAKE_INPUT，不需要真实的屏幕录制、辅助功能权限。
+// 被控端使用 STARRY_NIGHT_FAKE_SCREEN / STARRY_NIGHT_FAKE_INPUT，不需要真实的屏幕录制、辅助功能权限。
 import { _electron as electron } from 'playwright';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,16 +14,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const PORT = Number(process.env.E2E_PORT || 8877);
 const SERVER_URL = process.env.E2E_SERVER_URL || `ws://127.0.0.1:${PORT}`;
 const SHOTS = path.join(ROOT, 'test', 'screenshots');
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-e2e-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-e2e-'));
 const DIR_A = path.join(TMP, 'userA');
 const DIR_B = path.join(TMP, 'userB');
 const DL_A = path.join(TMP, 'downloadsA');
 const DL_B = path.join(TMP, 'downloadsB');
 fs.mkdirSync(SHOTS, { recursive: true });
 const Rtc = createRequire(import.meta.url)('../../src/renderer/common/rtc-common.js');
-// 输入通路：Windows 默认、或 PPDESK_INPUT_UTILITY=1 时经注入子进程（utilityProcess，input-log 每行带 via:'utility'），
-// 否则在主进程注入（input-log 行没有 via，格式与以前一致）。mac 上用 PPDESK_INPUT_UTILITY=1 把子进程通路也跑一遍。
-const EXPECT_VIA = process.env.PPDESK_INPUT_UTILITY === '1' || (process.platform === 'win32' && process.env.PPDESK_INPUT_UTILITY !== '0') ? 'utility' : 'main';
+// 输入通路：Windows 默认、或 STARRY_NIGHT_INPUT_UTILITY=1 时经注入子进程（utilityProcess，input-log 每行带 via:'utility'），
+// 否则在主进程注入（input-log 行没有 via，格式与以前一致）。mac 上用 STARRY_NIGHT_INPUT_UTILITY=1 把子进程通路也跑一遍。
+const EXPECT_VIA = process.env.STARRY_NIGHT_INPUT_UTILITY === '1' || (process.platform === 'win32' && process.env.STARRY_NIGHT_INPUT_UTILITY !== '0') ? 'utility' : 'main';
 
 const errors = [];
 const cleanups = [];
@@ -105,7 +105,7 @@ function watchPage(tag, page) {
 }
 
 async function launch(tag, userData, extraEnv) {
-  const env = { ...process.env, PPDESK_SERVER: SERVER_URL, PPDESK_USER_DATA: userData, ...extraEnv };
+  const env = { ...process.env, STARRY_NIGHT_SERVER: SERVER_URL, STARRY_NIGHT_USER_DATA: userData, ...extraEnv };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ args: [ROOT], cwd: ROOT, env, timeout: 60000 });
   cleanups.push(() => app.close().catch(() => {}));
@@ -263,7 +263,7 @@ function readInputLog() {
     .map((l) => JSON.parse(l));
 }
 
-// 被控端分辨率 mock（PPDESK_FAKE_RESOLUTION=1）的调用记录
+// 被控端分辨率 mock（STARRY_NIGHT_FAKE_RESOLUTION=1）的调用记录
 function readResLog() {
   const f = path.join(DIR_A, 'resolution-log.jsonl');
   if (!fs.existsSync(f)) return [];
@@ -287,7 +287,7 @@ function readConfig(dir) {
 }
 
 function readAppLog(dir) {
-  const f = path.join(dir, 'logs', 'ppdesk.log');
+  const f = path.join(dir, 'logs', 'starry-night.log');
   return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
 }
 
@@ -370,14 +370,14 @@ async function main() {
   fs.writeFileSync(path.join(DIR_A, 'fake-resolution.json'), JSON.stringify({ w: 1600, h: 900 }));
   fs.writeFileSync(RES_RESTORE(), JSON.stringify({ entries: { 'fake-1': { device: 'fake-1', displayId: 'fake-1', platform: 'mock', mode: { w: 1280, h: 720, hz: 60, bpp: 32 }, savedAt: Date.now() } } }));
   const A = await launch('A', DIR_A, {
-    ...(process.env.E2E_REAL_SCREEN ? {} : { PPDESK_FAKE_SCREEN: '1' }),
-    PPDESK_FAKE_INPUT: '1',
-    PPDESK_FAKE_RESOLUTION: '1',
-    PPDESK_DOWNLOAD_DIR: DL_A,
-    PPDESK_NO_NOTIFY: '1', // 「提示条已隐藏」不弹真的系统通知（内容记在托盘测试接口里）
-    PPDESK_FAKE_SAFESTORAGE: '1', // 不碰系统钥匙串（固定密码 / 记住的密码）
+    ...(process.env.E2E_REAL_SCREEN ? {} : { STARRY_NIGHT_FAKE_SCREEN: '1' }),
+    STARRY_NIGHT_FAKE_INPUT: '1',
+    STARRY_NIGHT_FAKE_RESOLUTION: '1',
+    STARRY_NIGHT_DOWNLOAD_DIR: DL_A,
+    STARRY_NIGHT_NO_NOTIFY: '1', // 「提示条已隐藏」不弹真的系统通知（内容记在托盘测试接口里）
+    STARRY_NIGHT_FAKE_SAFESTORAGE: '1', // 不碰系统钥匙串（固定密码 / 记住的密码）
   });
-  const B = await launch('B', DIR_B, { PPDESK_DOWNLOAD_DIR: DL_B, PPDESK_FAKE_SAFESTORAGE: '1' });
+  const B = await launch('B', DIR_B, { STARRY_NIGHT_DOWNLOAD_DIR: DL_B, STARRY_NIGHT_FAKE_SAFESTORAGE: '1' });
 
   // 等两边都注册上
   const idA = await waitFor(async () => {
@@ -396,8 +396,8 @@ async function main() {
     '启动时应把残留的 1600×900 恢复成 1280×720：' + JSON.stringify(startRestore));
   log(`A=${fmt(idA)}  B=${fmt(idB)}`);
 
-  stepLog('A 打开「允许他人远程协助」');
-  assert(readConfig(DIR_A).allowRemote === false, '默认应关闭允许远程协助');
+  stepLog('A 打开「允许他人星轨互联」');
+  assert(readConfig(DIR_A).allowRemote === false, '默认应关闭允许星轨互联');
   await A.main.click('.allow-switch .switch');
   await waitFor(() => readConfig(DIR_A).allowRemote === true, 'A 的 allowRemote 写入配置');
   assert(await A.main.isChecked('#sw-allow'), '开关应为选中');
@@ -688,7 +688,7 @@ async function main() {
   assert(kdA.mapped === 'A', 'KeyA 应映射为 nut-js Key.A');
   {
     const hostPage = windowsOf(A, 'host')[0];
-    const via = await hostPage.evaluate(() => window.ppdesk.inputVia());
+    const via = await hostPage.evaluate(() => window.starryNight.inputVia());
     assert(via === EXPECT_VIA, `host 页面输入通路应为 ${EXPECT_VIA}，实际 ${via}`);
     const wrong = evts.filter((e) => (EXPECT_VIA === 'utility' ? e.via !== 'utility' : 'via' in e));
     assert(!wrong.length, `输入事件应全部经 ${EXPECT_VIA} 注入：` + JSON.stringify(wrong.slice(0, 3)));
@@ -916,8 +916,8 @@ async function main() {
 
   stepLog('B 点击断开（断开前被控端还按着左键和 Shift：会话结束要全部抬起）');
   await windowsOf(A, 'host')[0].evaluate(() => {
-    window.ppdesk.input({ t: 'md', b: 0, displayId: 'fake-1' });
-    window.ppdesk.input({ t: 'kd', code: 'ShiftLeft', key: 'Shift', displayId: 'fake-1' });
+    window.starryNight.input({ t: 'md', b: 0, displayId: 'fake-1' });
+    window.starryNight.input({ t: 'kd', code: 'ShiftLeft', key: 'Shift', displayId: 'fake-1' });
   });
   await waitFor(() => readInputLog().some((e) => e.t === 'kd' && e.code === 'ShiftLeft' && e.ts > Date.now() - 5000), '按下左键和 Shift 已注入', 5000);
   const heldFrom = readInputLog().length;
@@ -956,7 +956,7 @@ async function main() {
   await waitFor(async () => ((await B.main.textContent('#grid-all')) || '').includes(fmt(idA)), 'B 全部设备页显示 A');
   await shot(B.main, '08-controller-devices');
 
-  stepLog('A 关闭允许远程协助后，B 再连接应被拒绝（disabled）');
+  stepLog('A 关闭允许星轨互联后，B 再连接应被拒绝（disabled）');
   await A.main.click('.allow-switch .switch');
   await waitFor(() => readConfig(DIR_A).allowRemote === false, 'A 的 allowRemote=false');
   await B.main.click('.nav-item[data-page="assist"]');
@@ -964,7 +964,7 @@ async function main() {
   await B.main.locator('#recent-list .recent-item', { hasText: fmt(idA) }).first().click();
   const viewer2 = await v2Promise;
   await viewer2.waitForLoadState('domcontentloaded');
-  await waitFor(async () => /未开启远程协助/.test((await viewer2.textContent('#card-ended')) || ''), 'viewer 显示「对方未开启远程协助」', 15000);
+  await waitFor(async () => /未开启星轨互联/.test((await viewer2.textContent('#card-ended')) || ''), 'viewer 显示「对方未开启星轨互联」', 15000);
   await shot(viewer2, '09-viewer-disabled');
 
   stepLog('A 重新允许后，viewer 点「重新连接」（换新 connId 重新发起）');
@@ -980,7 +980,7 @@ async function main() {
     const dt = new DataTransfer();
     dt.setData('text/plain', text);
     input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-  }, `我的PP远程设备 ID：${fmt(idA)}，验证码：${codeA2}`);
+  }, `我的繁星设备 ID：${fmt(idA)}，验证码：${codeA2}`);
   assert((await viewer2.inputValue('#code-input')) === codeA2, '粘贴分享文字应自动提取验证码');
   await viewer2.fill('#code-input', codeA2);
   await waitFor(() => viewer2.isEnabled('#code-submit'), '提交按钮可用', 5000);
@@ -1014,7 +1014,7 @@ async function main() {
   await viewer2.click('#card-ended [data-action="close"]');
   await c2;
 
-  stepLog('第三次连接（先测隐藏提示条，再在会话进行中关闭「允许远程协助」）');
+  stepLog('第三次连接（先测隐藏提示条，再在会话进行中关闭「允许星轨互联」）');
   const v3Promise = B.app.waitForEvent('window', { timeout: 15000 });
   await B.main.locator('#recent-list .recent-item', { hasText: fmt(idA) }).first().click();
   const viewer3 = await v3Promise;
@@ -1046,7 +1046,7 @@ async function main() {
     await shot(ov3, '05d-host-overlay-hide-refused');
     // 控制端在设置页关提示条同样不行
     await remoteWiggle();
-    const rej = await A.main.evaluate(() => window.ppdesk.setSettings({ overlayShow: false }));
+    const rej = await A.main.evaluate(() => window.starryNight.setSettings({ overlayShow: false }));
     assert(rej && rej.ok === false && /对方正在操作/.test(rej.error || ''), '刚有远程输入时关不掉「显示顶部提示条」：' + JSON.stringify(rej));
     assert(readConfig(DIR_A).overlayShow !== false, '配置没被改');
     // 控制端停手 1.5 秒以上，本机用户点「隐藏」才生效
@@ -1078,10 +1078,10 @@ async function main() {
     }, '约 3 秒后缩成小标签（不再隐藏）', 6000, 100);
   }
 
-  stepLog('进行中的会话里 A 关闭「允许远程协助」，会话立即结束，托盘恢复正常');
+  stepLog('进行中的会话里 A 关闭「允许星轨互联」，会话立即结束，托盘恢复正常');
   await A.main.click('.allow-switch .switch');
   await waitFor(() => readConfig(DIR_A).allowRemote === false, 'A 的 allowRemote=false');
-  await waitFor(async () => /对方已关闭远程协助/.test((await viewer3.textContent('#card-ended')) || ''), 'viewer 显示「对方已关闭远程协助」', 10000);
+  await waitFor(async () => /对方已关闭星轨互联/.test((await viewer3.textContent('#card-ended')) || ''), 'viewer 显示「对方已关闭星轨互联」', 10000);
   await waitFor(() => windowsOf(A, 'host').length === 0, 'A 的 host 窗口关闭', 10000);
   await waitFor(async () => {
     const t = await traySnap(A);
@@ -1167,7 +1167,7 @@ async function main() {
     const hp = windowsOf(A, 'host')[0];
     assert(hp, 'A 应有 host 窗口');
     const pre = await hp.evaluate(async () => {
-      const P = window.ppdesk;
+      const P = window.starryNight;
       P.input({ t: 'mm', x: 0.5, y: 0.5, displayId: 'fake-1' });
       P.input({ t: 'md', b: 0, displayId: 'fake-1' });
       P.input({ t: 'mu', b: 0, displayId: 'fake-1' });
@@ -1193,7 +1193,7 @@ async function main() {
     await A.app.evaluate(() => globalThis.__e2eReleaseDtls());
     await waitFor(() => vGate.evaluate(() => document.getElementById('video').videoWidth > 0), '放行后收到画面', 30000);
     const via = await waitFor(async () => {
-      const v = await hp.evaluate(() => window.ppdesk.inputVia());
+      const v = await hp.evaluate(() => window.starryNight.inputVia());
       return v === EXPECT_VIA ? v : null;
     }, `核对通过后输入通路为 ${EXPECT_VIA}`, 5000);
     if (EXPECT_VIA === 'utility') assert(utilLog() === utilBefore + 1, '核对通过后应交付一次输入直连通道');
@@ -1268,7 +1268,7 @@ async function main() {
   }, '会话结束后托盘恢复正常', 5000);
   await vOk.click('#card-ended [data-action="close"]');
   await cOk;
-  await A.main.evaluate(() => window.ppdesk.setSettings({ overlayShow: true }));
+  await A.main.evaluate(() => window.starryNight.setSettings({ overlayShow: true }));
 
   // ---- 控制端「记住密码」 ----
   const pwDevB = () => (readConfig(DIR_B).devices || []).find((d) => d.id === idA) || {};
@@ -1295,8 +1295,8 @@ async function main() {
   assert(pwDevB().id === idA && !pwDevB().savedPw, '临时验证码不保存：' + JSON.stringify(pwDevB()));
 
   stepLog('记住密码：A 开固定密码，B 输入固定密码（默认勾选记住）→ 加密保存，日志和配置里没有明文');
-  await A.main.evaluate(() => window.ppdesk.setVerifyMode('both'));
-  assert((await A.main.evaluate((pw) => window.ppdesk.setFixedPassword(pw), FIXED1)).ok, 'A 设置固定密码');
+  await A.main.evaluate(() => window.starryNight.setVerifyMode('both'));
+  assert((await A.main.evaluate((pw) => window.starryNight.setFixedPassword(pw), FIXED1)).ok, 'A 设置固定密码');
   let vp = await openFromRecent();
   await vp.waitForSelector('#code-input', { state: 'visible', timeout: 15000 });
   assert(await vp.isChecked('#remember-pw'), '「记住密码（下次自动连接）」默认勾选');
@@ -1311,7 +1311,7 @@ async function main() {
   assert(!readAppLog(DIR_B).includes(FIXED1), 'B 日志里没有明文密码');
   assert(/已保存对方的固定密码（加密）/.test(readAppLog(DIR_B)), 'B 日志记录已保存');
   {
-    const list = await B.main.evaluate(() => window.ppdesk.getDevices());
+    const list = await B.main.evaluate(() => window.starryNight.getDevices());
     const d = list.find((x) => x.id === idA);
     assert(d && d.savedPassword === true && !('savedPw' in d), '设备列表只告诉界面「有保存的密码」，不给密文：' + JSON.stringify(d));
   }
@@ -1335,7 +1335,7 @@ async function main() {
   await hostHangup(vp);
 
   stepLog('记住密码：A 改了固定密码 → B 弹验证框提示「保存的密码已失效」并清除；不勾记住时不保存');
-  assert((await A.main.evaluate((pw) => window.ppdesk.setFixedPassword(pw), FIXED2)).ok, 'A 修改固定密码');
+  assert((await A.main.evaluate((pw) => window.starryNight.setFixedPassword(pw), FIXED2)).ok, 'A 修改固定密码');
   vp = await openFromRecent();
   await vp.waitForSelector('#code-input', { state: 'visible', timeout: 20000 });
   await waitFor(async () => /保存的密码已失效/.test((await vp.textContent('#auth-error')) || ''), '提示「保存的密码已失效」', 10000);
@@ -1372,10 +1372,10 @@ async function main() {
     await waitFor(async () => (await B.main.locator('.device-card', { hasText: fmt(idA) }).first().locator('.dc-saved-pw').count()) === 0, '卡片上的标记消失', 5000);
     await B.main.locator('.nav-item[data-page="assist"]').click();
   }
-  await A.main.evaluate(() => window.ppdesk.setVerifyMode('temp'));
+  await A.main.evaluate(() => window.starryNight.setVerifyMode('temp'));
 
   stepLog('同一 ID 连本机应被拒绝');
-  const self = await A.main.evaluate((id) => window.ppdesk.connect(id), idA);
+  const self = await A.main.evaluate((id) => window.starryNight.connect(id), idA);
   assert(self && !self.ok && /本机/.test(self.error), '不能连接本机');
 
   await sleep(500);

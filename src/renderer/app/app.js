@@ -1,5 +1,5 @@
-/* PP远程 主窗口渲染进程脚本
- * 只通过 window.ppdesk（app-preload）与主进程通信。
+/* 繁星 主窗口渲染进程脚本
+ * 只通过 window.starryNight（app-preload）与主进程通信。
  * 在普通浏览器中直接打开 index.html 时，注入内存 mock 便于预览和截图。
  * 预览参数：?platform=mac|win|linux  ?allow=1  ?offline=1  ?empty=1  ?perm=denied  ?sessions=1  ?page=all|fav|local
  */
@@ -10,7 +10,7 @@
   const S = (body, extra) => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '>' + body + '</svg>';
   const F = (body) => '<svg class="ic" viewBox="0 0 24 24" fill="currentColor">' + body + '</svg>';
   const ICONS = {
-    logo: '<svg class="ic" viewBox="0 0 128 128"><defs><linearGradient id="pplPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2D37"/><stop offset="1" stop-color="#101217"/></linearGradient><linearGradient id="pplGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE14D"/><stop offset="1" stop-color="#FFC400"/></linearGradient></defs><rect x="4" y="4" width="120" height="120" rx="27" fill="url(#pplPlate)"/><g transform="translate(27.65 27.65) scale(1.398)"><path fill="#fff" fill-rule="evenodd" d="M0 9A9 9 0 0 1 9 0H24A12 12 0 0 1 24 24H12V52H9A9 9 0 0 1 0 43ZM12 8H24A4 4 0 0 1 24 16H12Z"/><path fill="url(#pplGold)" transform="rotate(180 26 26)" d="M0 9A9 9 0 0 1 9 0H24A12 12 0 0 1 24 24H12V52H9A9 9 0 0 1 0 43Z"/></g></svg>',
+    logo: '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="snBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0B132B"/><stop offset="100%" stop-color="#1A2B5F"/></linearGradient><linearGradient id="snArc" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#5CE1E6"/><stop offset="50%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#FFD166"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#snBg)" stroke="#5CE1E6" stroke-opacity="0.35" stroke-width="1.5"/><path d="M 12 44 Q 32 23 52 44" fill="none" stroke="url(#snArc)" stroke-width="3.2" stroke-linecap="round"/><path d="M 21 18 L 22.5 23 L 27.5 24.5 L 22.5 26 L 21 31 L 19.5 26 L 14.5 24.5 L 19.5 23 Z" fill="#5CE1E6"/><path d="M 43 17 L 44.3 21.3 L 48.6 22.6 L 44.3 23.9 L 43 28.2 L 41.7 23.9 L 37.4 22.6 L 41.7 21.3 Z" fill="#FFD166"/><circle cx="32" cy="33.5" r="2.2" fill="#FFFFFF"/></svg>',
     chevronDown: S('<path d="M6 9l6 6 6-6"/>'),
     chevronRight: S('<path d="M9 6l6 6-6 6"/>'),
     updown: S('<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>'),
@@ -176,8 +176,8 @@
     };
   }
 
-  if (!window.ppdesk) window.ppdesk = createMock();
-  const api = window.ppdesk;
+  if (!window.starryNight) window.starryNight = createMock();
+  const api = window.starryNight;
   const QS = new URLSearchParams(location.search);
 
   /* ======================= 工具函数 ======================= */
@@ -365,7 +365,7 @@
   try { notices = JSON.parse(localStorage.getItem(NOTICE_KEY) || '[]') || []; } catch (e) { notices = []; }
   if (!Array.isArray(notices)) notices = [];
   if (!localStorage.getItem('ppdesk.welcomed')) {
-    notices.unshift({ ts: Date.now(), kind: 'info', text: '欢迎使用PP远程！把「设备 ID」和「验证码」发给伙伴，对方即可远程协助你。', read: false });
+    notices.unshift({ ts: Date.now(), kind: 'info', text: '欢迎使用繁星！把「设备 ID」和「验证码」发给伙伴，对方即可星轨互联你。', read: false });
     try { localStorage.setItem('ppdesk.welcomed', '1'); } catch (e) { /* 忽略 */ }
   }
   function saveNotices() {
@@ -377,7 +377,7 @@
 
   const VERIFY_LABEL = { temp: '仅使用临时验证码', fixed: '仅使用固定密码', both: '临时验证码和固定密码' };
   const QUALITY_LABEL = { smooth: '流畅', balanced: '均衡', hd: '高清' };
-  const PAGE_TITLE = { assist: '远程协助', all: '全部设备', fav: '收藏设备', local: '本机' };
+  const PAGE_TITLE = { assist: '星轨互联', all: '全部设备', fav: '收藏设备', local: '本机' };
 
   /* ======================= 页面切换 ======================= */
   function setPage(p) {
@@ -528,7 +528,7 @@
     const parts = [];
     if (noScreen) parts.push('「屏幕录制」权限（伙伴才能看到本机画面）');
     if (noAccess) parts.push('「辅助功能」权限（伙伴才能操作鼠标键盘）');
-    $('#perm-banner-desc').textContent = '请在系统设置中为PP远程开启' + parts.join('和') + '，授权后可能需要重启应用。';
+    $('#perm-banner-desc').textContent = '请在系统设置中为繁星开启' + parts.join('和') + '，授权后可能需要重启应用。';
   }
 
   /* ---------- 最近连接 ---------- */
@@ -540,7 +540,7 @@
     const items = sortedRecent();
     list.innerHTML = '';
     if (!items.length) {
-      list.appendChild(el('<div class="recent-empty">还没有连接记录，输入伙伴的设备 ID 开始第一次远程协助吧</div>'));
+      list.appendChild(el('<div class="recent-empty">还没有连接记录，输入伙伴的设备 ID 开始第一次星轨互联吧</div>'));
       $('#recent-more').classList.add('hidden');
       return;
     }
@@ -717,14 +717,14 @@
       '<li class="info-row"><span class="info-key">设备 ID</span><span class="info-val"><span class="mono">' + (s.deviceId ? esc(fmtId(s.deviceId)) : '尚未分配') + '</span>' +
       (s.deviceId ? '<button class="icon-btn" id="local-copy-id" type="button" title="复制设备 ID">' + ic('copy') + '</button>' : '') + '</span></li>' +
       '<li class="info-row"><span class="info-key">操作系统</span><span class="info-val">' + esc(platName(platform)) + '</span></li>' +
-      '<li class="info-row"><span class="info-key">应用版本</span><span class="info-val">PP远程 v' + esc(s.version || '0.0.0') + '</span></li>' +
+      '<li class="info-row"><span class="info-key">应用版本</span><span class="info-val">繁星 v' + esc(s.version || '0.0.0') + '</span></li>' +
       '<li class="info-row"><span class="info-key">信令服务器</span><span class="info-val">' +
       (s.online ? '<span class="tag ok"><span class="status-dot on"></span>已连接</span>' : '<span class="tag warn"><span class="status-dot"></span>连接中…</span>') +
       '<span class="sub" title="' + esc(s.serverUrl) + '">' + esc(s.serverUrl || '') + '</span>' +
       (s.serverSecure ? '<span class="tag ok" title="信令经 wss://（TLS）加密传输">已加密</span>' : '') +
       (s.serverInsecure ? '<span class="tag warn" title="ws:// 是明文连接，建议服务器配置 TLS 后改用 wss://">未加密</span>' : '') +
-      (s.serverUrlLocked ? '<span class="sub">（由环境变量 PPDESK_SERVER 锁定）</span>' : '') + '</span></li>' +
-      '<li class="info-row"><span class="info-key">允许远程协助</span><span class="info-val"><span class="switch"><input type="checkbox" id="local-allow"' + (s.allowRemote ? ' checked' : '') + '><span class="slider"></span></span>' +
+      (s.serverUrlLocked ? '<span class="sub">（由环境变量 STARRY_NIGHT_SERVER 锁定）</span>' : '') + '</span></li>' +
+      '<li class="info-row"><span class="info-key">允许星轨互联</span><span class="info-val"><span class="switch"><input type="checkbox" id="local-allow"' + (s.allowRemote ? ' checked' : '') + '><span class="slider"></span></span>' +
       '<span class="sub">' + (s.allowRemote ? '伙伴可凭设备 ID 和验证码连接本机' : '已关闭，任何人都无法连接本机') + '</span></span></li>' +
       '</ul></div>' +
 
@@ -761,28 +761,28 @@
     $$('[data-perm]', root).forEach((b) => b.addEventListener('click', () => openPerm(b.dataset.perm)));
   }
 
-  /* ======================= 交互：开始协助 ======================= */
+  /* ======================= 交互：星桥连接 ======================= */
   async function setAllow(v) {
     if (await safe(api.setAllowRemote(!!v)) === FAIL) { if (state) renderAssist(); return; }
     if (v) {
       const p = await checkPerms();
       const platform = (state && state.platform) || api.platform;
-      if (platform === 'mac' && p && (p.screen !== 'granted' || !p.accessibility)) toast('已开启远程协助，还需授予系统权限', 'info');
-      else toast('已允许他人远程协助');
-    } else toast('已关闭远程协助', 'info');
+      if (platform === 'mac' && p && (p.screen !== 'granted' || !p.accessibility)) toast('已开启星轨互联，还需授予系统权限', 'info');
+      else toast('已允许他人星轨互联');
+    } else toast('已关闭星轨互联', 'info');
   }
 
   async function openPerm(kind) {
     if (await safe(api.openPermissionSettings(kind)) === FAIL) return;
-    toast('请在系统设置中勾选「PP远程」，完成后回到本窗口', 'info');
+    toast('请在系统设置中勾选「繁星」，完成后回到本窗口', 'info');
     setTimeout(checkPerms, 1500);
   }
 
   function shareText() {
     const s = state;
     const id = fmtId(s.deviceId);
-    if (s.verifyMode === 'fixed') return '我的PP远程设备 ID：' + id + '，验证方式：固定密码（请向我索取）';
-    return '我的PP远程设备 ID：' + id + '，验证码：' + s.tempCode;
+    if (s.verifyMode === 'fixed') return '我的繁星设备 ID：' + id + '，验证方式：固定密码（请向我索取）';
+    return '我的繁星设备 ID：' + id + '，验证码：' + s.tempCode;
   }
 
   function verifyMenu(anchor) {
@@ -963,7 +963,7 @@
       '<div class="account-card"><span class="avatar">' + platIcon(platform) + '</span><div style="min-width:0">' +
       '<div class="account-name">' + esc(s.deviceName || '本机') + '</div>' +
       '<div class="account-id">设备 ID ' + esc(s.deviceId ? fmtId(s.deviceId) : '分配中…') + ' · ' + esc(platName(platform)) + '</div></div></div>' +
-      '<div class="account-note">PP远程无需注册登录，设备 ID 就是这台电脑的身份。设备列表和收藏只保存在本机。</div>' +
+      '<div class="account-note">繁星无需注册登录，设备 ID 就是这台电脑的身份。设备列表和收藏只保存在本机。</div>' +
       '</div>');
     panel.appendChild(buildMenu([
       { icon: 'devices', text: '本机设备信息', onClick: () => setPage('local') },
@@ -975,7 +975,7 @@
   function mainMenu(anchor) {
     const menu = buildMenu([
       { icon: 'settings', text: '设置', onClick: settingsDialog },
-      { icon: 'info', text: '关于PP远程', onClick: aboutDialog },
+      { icon: 'info', text: '关于繁星', onClick: aboutDialog },
       typeof api.checkUpdate === 'function' ? { icon: 'download', text: '检查更新', onClick: checkUpdateAction } : null,
       { icon: 'shield', text: '检查权限', onClick: permissionCheckAction },
       { sep: true },
@@ -990,13 +990,13 @@
     if (!p) { toast('无法检查权限', 'err'); return; }
     const platform = (state && state.platform) || api.platform;
     if (platform === 'win' && p.captureOk === false) toast('现在抓不到屏幕：通过远程桌面登录时，断开远程桌面后无法被远控。断开时请用托盘菜单「断开远程桌面（保持可被远控）」', 'err');
-    else if (platform !== 'mac' || (p.screen === 'granted' && p.accessibility)) toast('系统权限正常，可以被远程协助');
+    else if (platform !== 'mac' || (p.screen === 'granted' && p.accessibility)) toast('系统权限正常，可以被星轨互联');
     else { toast('缺少系统权限，请按提示授权', 'info'); setPage('local'); }
   }
 
   function quitApp() {
     openModal({
-      title: '退出PP远程',
+      title: '退出繁星',
       body: '<p class="modal-text">退出后伙伴将无法再远程连接这台电脑' + ((state && state.activeSessions && state.activeSessions.length) ? '，当前进行中的会话也会断开' : '') + '。确定退出吗？</p>',
       actions: [{ text: '取消' }, {
         text: '退出', kind: 'danger', onClick: () => {
@@ -1009,10 +1009,10 @@
   }
 
   /* ======================= 新版本提醒 ======================= */
-  // 主进程（Electron：src/main/update.js；Rust 版：ppdesk-core update.rs）定时读取官网 latest.json，
+  // 主进程（Electron：src/main/update.js；Rust 版：starry-night-core update.rs）定时读取官网 latest.json，
   // 有新版本时推送 {status:'available', info}；手动「检查更新」的结果（已是最新 / 失败）也经 onUpdate 推送。
   // info = {version, current, date, notes: [最多 3 条], hasDownload}；链接由主进程打开，界面不接触地址
-  const UPDATE_APP_NAME = (api && api.appName) || 'PP远程';
+  const UPDATE_APP_NAME = (api && api.appName) || '繁星';
   let updateInfo = null;
   let updateDismissed = ''; // 点了 × 的版本：本次运行不再显示（手动检查会重新显示）
   let updateChecking = false;
@@ -1083,7 +1083,7 @@
   function aboutHtml(center) {
     const v = (state && state.version) || '0.0.0';
     return '<div class="about' + (center ? ' about-center' : '') + '"><span class="about-logo">' + ic('logo') + '</span><div>' +
-      '<div class="about-name">PP远程 PPDesk</div>' +
+      '<div class="about-name">繁星 Starry Night</div>' +
       '<div class="about-sub">版本 v' + esc(v) + ' · 支持 macOS 与 Windows<br>点对点加密传输画面，服务器只负责牵线，不保存验证码。</div></div></div>';
   }
 
@@ -1096,7 +1096,7 @@
       body: aboutHtml(true) +
         '<p class="modal-text about-license">开源协议 AGPL-3.0 · 可自由获取、修改和分发源代码</p>' +
         '<p class="modal-text about-license"><button type="button" class="link-btn" id="about-source" title="' + esc(SOURCE_URL) + '">源代码：github.com/prompt2app/ppdesk</button></p>' +
-        '<p class="modal-text about-license">PP远程是用 Prompt2App 说一句话生成的，你也可以做一个自己的软件 <button type="button" class="link-btn" id="about-p2a" title="' + esc(P2A_URL) + '">去试试 →</button></p>',
+        '<p class="modal-text about-license">繁星是用 Prompt2App 说一句话生成的，你也可以做一个自己的软件 <button type="button" class="link-btn" id="about-p2a" title="' + esc(P2A_URL) + '">去试试 →</button></p>',
       actions: [{ text: '好的', kind: 'primary' }]
     });
     $('#about-source', m.body).addEventListener('click', () => { safe(api.openExternal(SOURCE_URL), '无法打开浏览器，请手动访问 ' + SOURCE_URL); });
@@ -1108,7 +1108,7 @@
     let quality = s.defaultQuality || 'balanced';
     const body = el('<div>' +
       '<div class="form-row"><label>设备名称</label><input class="input" id="st-name" maxlength="40"><div class="form-help">伙伴连接你时看到的名字</div></div>' +
-      '<div class="form-row"><label>信令服务器地址</label><input class="input" id="st-server" spellcheck="false" placeholder="wss://ppdesk.example.com"><div class="form-help">支持 wss://（TLS 加密，公网服务器推荐，如 wss://ppdesk.example.com）和 ws://（明文，仅建议本机或局域网）。若设置了环境变量 PPDESK_SERVER，则以环境变量为准</div></div>' +
+      '<div class="form-row"><label>信令服务器地址</label><input class="input" id="st-server" spellcheck="false" placeholder="wss://ppdesk.example.com"><div class="form-help">支持 wss://（TLS 加密，公网服务器推荐，如 wss://ppdesk.example.com）和 ws://（明文，仅建议本机或局域网）。若设置了环境变量 STARRY_NIGHT_SERVER，则以环境变量为准</div></div>' +
       '<div class="form-row"><span class="form-label">默认画质</span><div class="segmented" id="st-quality">' +
       ['smooth', 'balanced', 'hd'].map((q) => '<button type="button" data-q="' + q + '">' + QUALITY_LABEL[q] + '</button>').join('') + '</div></div>' +
       '<div class="form-row form-inline"><div><span class="form-label">开机自动启动</span><div class="form-help" style="margin-top:0">登录系统后在后台运行，随时可被协助</div></div>' +
@@ -1124,7 +1124,7 @@
     $('#st-server', body).value = s.serverUrl || '';
     if (s.serverUrlLocked) {
       $('#st-server', body).disabled = true;
-      $('#st-server', body).nextElementSibling.textContent = '服务器地址已由环境变量 PPDESK_SERVER 锁定为 ' + s.serverUrl + '，此处无法修改';
+      $('#st-server', body).nextElementSibling.textContent = '服务器地址已由环境变量 STARRY_NIGHT_SERVER 锁定为 ' + s.serverUrl + '，此处无法修改';
     } else if (s.serverInsecure) {
       $('#st-server', body).nextElementSibling.textContent = '当前为 ws:// 明文连接（非本机/局域网地址），建议服务器配置 TLS 后改用 wss://';
     }

@@ -20,10 +20,10 @@ function trayInfo(state) {
   let tooltip;
   if (remote) {
     tooltip = hosts.length === 1
-      ? `PP远程 · 远控中：${who(hosts[0])} 正在远程控制本机`
-      : `PP远程 · 远控中：${hosts.length} 台设备正在远程控制本机`;
+      ? `繁星 · 远控中：${who(hosts[0])} 正在远程控制本机`
+      : `繁星 · 远控中：${hosts.length} 台设备正在远程控制本机`;
   } else {
-    tooltip = `PP远程${state.online ? '' : '（离线）'}${all.length ? ` · ${all.length} 个会话进行中` : ''}`;
+    tooltip = `繁星${state.online ? '' : '（离线）'}${all.length ? ` · ${all.length} 个会话进行中` : ''}`;
   }
   return {
     remote,
@@ -34,7 +34,7 @@ function trayInfo(state) {
 }
 
 /**
- * 悬浮条隐藏时的系统通知：PP远程 仍在被远程控制，去哪里找图标重新显示 / 断开。
+ * 悬浮条隐藏时的系统通知：繁星 仍在被远程控制，去哪里找图标重新显示 / 断开。
  * @param state main.js buildState()（不在远控中时不发）
  * @param platform process.platform
  * @param why 'user' 点了「隐藏」/ 'setting' 设置关了顶部提示条
@@ -45,11 +45,11 @@ function hiddenNotice(state, { platform, why } = {}) {
   const hosts = (state.activeSessions || []).filter((s) => s && s.role === 'host');
   const whoText = hosts.length === 1 ? `${who(hosts[0])} 仍在远程控制本机` : `${hosts.length} 台设备仍在远程控制本机`;
   const where = platform === 'darwin'
-    ? '菜单栏的 PP远程 图标（显示「远控中」）'
-    : '任务栏右下角托盘的 PP远程 图标（带红点；看不到时点「^」展开）';
+    ? '菜单栏的 繁星 图标（显示「远控中」）'
+    : '任务栏右下角托盘的 繁星 图标（带红点；看不到时点「^」展开）';
   const reason = why === 'setting' ? '按设置，顶部提示条已自动隐藏' : '顶部提示条已隐藏';
   return {
-    title: 'PP远程 · 远控中',
+    title: '繁星 · 远控中',
     body: `${whoText}。${reason}，可在${where}的菜单里重新显示提示条或断开。`,
   };
 }

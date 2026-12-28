@@ -1,17 +1,17 @@
 {
-  "name": "ppdesk",
-  "productName": "PP远程",
-  "version": "0.1.14",
-  "description": "PP远程（PPDesk）：跨平台（macOS / Windows）远程桌面协助工具。https://github.com/prompt2app/ppdesk",
+  "name": "starry-night",
+  "productName": "繁星",
+  "version": "1.0.0",
+  "description": "繁星（Starry Night）：极简科技风跨平台互联工具，基于 AGPL-3.0 开源协议构建。",
   "main": "src/main/main.js",
   "license": "AGPL-3.0-only",
-  "homepage": "https://github.com/prompt2app/ppdesk",
+  "homepage": "https://github.com/LakeMint/starry-night",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/prompt2app/ppdesk.git"
+    "url": "git+https://github.com/LakeMint/starry-night.git"
   },
   "bugs": {
-    "url": "https://github.com/prompt2app/ppdesk/issues"
+    "url": "https://github.com/LakeMint/starry-night/issues"
   },
   "private": true,
   "scripts": {
@@ -24,7 +24,7 @@
     "dist:mac": "npm run -s notices && electron-builder --mac --publish never && node scripts/verify-mac-sign.js",
     "dist:win": "npm run -s notices && electron-builder --win --x64 --publish never",
     "dist:win:service": "npm run -s notices && electron-builder --win --x64 --publish never -c.nsis.perMachine=true",
-    "build:win-service": "cl /O2 /EHsc /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /MT native\\win-service\\ppdesk-service.cpp user32.lib gdi32.lib advapi32.lib wtsapi32.lib /Fe:native\\win-service\\ppdesk-service.exe",
+    "build:win-service": "cl /O2 /EHsc /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /MT native\\win-service\\starry-night-service.cpp user32.lib gdi32.lib advapi32.lib wtsapi32.lib /Fe:native\\win-service\\starry-night-service.exe",
     "dist": "npm run -s notices && electron-builder --mac --win",
     "dist:win:zip": "npm run -s notices && electron-builder --win zip --x64",
     "verify:mac-sign": "node scripts/verify-mac-sign.js",
@@ -40,9 +40,9 @@
     "playwright": "^1.65.2"
   },
   "build": {
-    "appId": "dev.prompt2app.ppdesk",
-    "productName": "PP远程",
-    "copyright": "Copyright © 2026 prompt2app",
+    "appId": "com.lakemint.starrynight",
+    "productName": "繁星",
+    "copyright": "Copyright © 2026 LakeMint (based on PPDesk, AGPL-3.0)",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -75,7 +75,7 @@
       "node_modules/@nut-tree-fork/node-mac-permissions/**",
       "**/*.node"
     ],
-    "artifactName": "PPDesk-${version}-${os}-${arch}.${ext}",
+    "artifactName": "StarryNight-${version}-${os}-${arch}.${ext}",
     "mac": {
       "category": "public.app-category.utilities",
       "icon": "build/icon.png",
@@ -126,8 +126,8 @@
       "icon": "build/icon-win.png",
       "extraResources": [
         {
-          "from": "native/win-service/ppdesk-service.exe",
-          "to": "ppdesk-service.exe"
+          "from": "native/win-service/starry-night-service.exe",
+          "to": "starry-night-service.exe"
         }
       ],
       "target": [
@@ -145,9 +145,9 @@
       "runAfterFinish": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "PP远程",
+      "shortcutName": "繁星",
       "deleteAppDataOnUninstall": false
     }
   },
-  "author": "prompt2app"
+  "author": "LakeMint"
 }

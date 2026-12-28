@@ -1,6 +1,6 @@
 'use strict';
-// 把主进程（以及转发过来的被控端/控制端页面）日志写到 <userData>/logs/ppdesk.log，便于排查真机问题。
-// 超过 5MB 时把旧文件改名为 ppdesk.old.log 再重新开始。
+// 把主进程（以及转发过来的被控端/控制端页面）日志写到 <userData>/logs/starry-night.log，便于排查真机问题。
+// 超过 5MB 时把旧文件改名为 starry-night.old.log 再重新开始。
 const fs = require('fs');
 const path = require('path');
 const util = require('util');
@@ -23,7 +23,7 @@ function init(userDataDir) {
   try {
     const dir = path.join(userDataDir, 'logs');
     fs.mkdirSync(dir, { recursive: true });
-    file = path.join(dir, 'ppdesk.log');
+    file = path.join(dir, 'starry-night.log');
   } catch (_) {
     file = null;
     return null;

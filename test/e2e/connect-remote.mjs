@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const [id, code, server = 'wss://desk.prompt2app.dev'] = process.argv.slice(2);
 if (!id || !code) { console.log('用法：node test/e2e/connect-remote.mjs <设备ID> <验证码> [服务器]'); process.exit(2); }
-const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-ctl-'));
-const env = { ...process.env, PPDESK_SERVER: server, PPDESK_USER_DATA: userData };
+const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-ctl-'));
+const env = { ...process.env, STARRY_NIGHT_SERVER: server, STARRY_NIGHT_USER_DATA: userData };
 delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: [ROOT], cwd: ROOT, env, timeout: 60000 });
 const t0 = Date.now();

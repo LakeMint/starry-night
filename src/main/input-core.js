@@ -1,6 +1,6 @@
 'use strict';
 // 输入注入核心：不依赖 electron 模块，主进程（input.js）和输入注入子进程（input-worker.js，Electron utilityProcess）共用同一份逻辑。
-// nut-js 懒加载，失败不崩溃；fake 模式（PPDESK_FAKE_INPUT=1）下不注入，改为写 <userData>/input-log.jsonl。
+// nut-js 懒加载，失败不崩溃；fake 模式（STARRY_NIGHT_FAKE_INPUT=1）下不注入，改为写 <userData>/input-log.jsonl。
 const fs = require('fs');
 const path = require('path');
 const keymap = require('./keymap');

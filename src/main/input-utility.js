@@ -5,7 +5,7 @@
 // 另一端经 utilityProcess.postMessage 交给注入子进程，并由主进程绑定 connId。之后输入事件 host 页面 → 子进程直接走，
 // 不经主进程 UI 线程（主进程卡在 Windows 模态循环里时也能把「抬起」注入进去，详见 input-worker.js 开头）。
 //
-// 开关：Windows 默认启用；macOS 默认关闭（辅助功能权限归属未经真机验证），PPDESK_INPUT_UTILITY=1 强制启用、=0 强制关闭。
+// 开关：Windows 默认启用；macOS 默认关闭（辅助功能权限归属未经真机验证），STARRY_NIGHT_INPUT_UTILITY=1 强制启用、=0 强制关闭。
 // 子进程启动失败 / nut-js 加载失败 / 崩溃：自动回退到主进程注入（host-preload 没有 port 时走原来的 IPC）。
 // 启动超时、启动后立即退出、运行中崩溃都算一次失败，下次会话重新启动；连续失败 MAX_CRASHES 次后本次运行不再启用。
 // 子进程正常服务完一个会话（会话结束时它还活着）就把计数清零。nut-js 加载失败这类确定性错误直接停用。
@@ -19,7 +19,7 @@ const READY_TIMEOUT_MS = 8000;
 const MAX_CRASHES = 3;
 
 function enabledByEnv() {
-  const v = process.env.PPDESK_INPUT_UTILITY;
+  const v = process.env.STARRY_NIGHT_INPUT_UTILITY;
   if (v === '1') return true;
   if (v === '0') return false;
   return process.platform === 'win32';
@@ -27,7 +27,7 @@ function enabledByEnv() {
 
 /**
  * @param {object} o
- *   fake          假输入（PPDESK_FAKE_INPUT）
+ *   fake          假输入（STARRY_NIGHT_FAKE_INPUT）
  *   userDataDir   userData 目录
  *   displayTable() 当前显示器表（见 input.js buildDisplayTable）
  *   axTrusted()   mac 辅助功能是否已授权
@@ -104,7 +104,7 @@ function createInputUtility(o) {
     let proc;
     try {
       proc = utilityProcess.fork(WORKER, [], {
-        serviceName: 'PP远程 输入注入',
+        serviceName: '繁星 输入注入',
         stdio: 'pipe',
         // mac：libnut 原生模块由第三方签名
         allowLoadingUnsignedLibraries: process.platform === 'darwin',
@@ -235,7 +235,7 @@ function createInputUtility(o) {
     }
   }
 
-  if (enabled) log('已启用（' + (process.env.PPDESK_INPUT_UTILITY ? `PPDESK_INPUT_UTILITY=${process.env.PPDESK_INPUT_UTILITY}` : '平台默认') + '）');
+  if (enabled) log('已启用（' + (process.env.STARRY_NIGHT_INPUT_UTILITY ? `STARRY_NIGHT_INPUT_UTILITY=${process.env.STARRY_NIGHT_INPUT_UTILITY}` : '平台默认') + '）');
 
   return { enabled, warm, attach, detach, displaysChanged, stop, isAttached: (connId) => attached.has(connId) };
 }

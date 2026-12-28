@@ -1,11 +1,11 @@
 'use strict';
-// 被控端隐藏窗口 preload：暴露 window.ppdesk（见 SPEC 第 6 节 host-preload.js）
+// 被控端隐藏窗口 preload：暴露 window.starryNight（见 SPEC 第 6 节 host-preload.js）
 const { contextBridge, ipcRenderer } = require('electron');
 
 // 只认主进程传入的启动参数（正式安装包里主进程不会传）
-const isFakeScreen = process.argv.includes('--ppdesk-fake-screen');
-const modeArg = process.argv.find((a) => a.startsWith('--ppdesk-fake-screen-mode='));
-const fakeScreenMode = isFakeScreen && modeArg ? modeArg.slice('--ppdesk-fake-screen-mode='.length) : 'anim';
+const isFakeScreen = process.argv.includes('--starry-night-fake-screen');
+const modeArg = process.argv.find((a) => a.startsWith('--starry-night-fake-screen-mode='));
+const fakeScreenMode = isFakeScreen && modeArg ? modeArg.slice('--starry-night-fake-screen-mode='.length) : 'anim';
 
 // ---- 输入直连通道 ----
 // 主进程在页面加载完成后可能交付一个 MessagePort（Windows 默认），另一端是输入注入子进程（utilityProcess）：
@@ -101,7 +101,7 @@ function getCursor(displayId) {
   return ipcRenderer.invoke('host:cursor', displayId);
 }
 
-contextBridge.exposeInMainWorld('ppdesk', {
+contextBridge.exposeInMainWorld('starryNight', {
   getSession: () => ipcRenderer.invoke('host:getSession'),
   getDisplays: () => ipcRenderer.invoke('host:getDisplays'),
   getServiceDesktop: () => ipcRenderer.invoke('host:getServiceDesktop'),

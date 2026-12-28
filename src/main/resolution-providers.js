@@ -6,7 +6,7 @@
 //            因为它在调用进程退出时会还原，而 PowerShell 改完就退出了。
 //   macOS：osascript -l JavaScript（JXA）用 ObjC.bindFunction 调 CoreGraphics，
 //          CGCompleteDisplayConfiguration(kCGConfigureForSession)：只在本次登录有效。
-//   开发 / 测试：PPDESK_FAKE_RESOLUTION 时用 mock（只在开发构建生效）。
+//   开发 / 测试：STARRY_NIGHT_FAKE_RESOLUTION 时用 mock（只在开发构建生效）。
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -25,7 +25,7 @@ using System;
 using System.Text;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-public static class PPDeskDisplay {
+public static class Starry NightDisplay {
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
   public struct DEVMODE {
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
@@ -107,14 +107,14 @@ public static class PPDeskDisplay {
 }
 '@
 try {
-  if (-not ('PPDeskDisplay' -as [type])) { Add-Type -TypeDefinition $src -Language CSharp }
+  if (-not ('Starry NightDisplay' -as [type])) { Add-Type -TypeDefinition $src -Language CSharp }
   if ($Action -eq 'list') {
-    [Console]::Out.Write([PPDeskDisplay]::List())
+    [Console]::Out.Write([Starry NightDisplay]::List())
   } elseif ($Action -eq 'set') {
-    'RESULT|' + [PPDeskDisplay]::Set($Device, $Width, $Height, $Hz, $Bpp)
+    'RESULT|' + [Starry NightDisplay]::Set($Device, $Width, $Height, $Hz, $Bpp)
   } elseif ($Action -eq 'restore') {
-    $r = [PPDeskDisplay]::Set($Device, $Width, $Height, $Hz, $Bpp)
-    if ($r -ne 0) { $r = [PPDeskDisplay]::Reset($Device) }
+    $r = [Starry NightDisplay]::Set($Device, $Width, $Height, $Hz, $Bpp)
+    if ($r -ne 0) { $r = [Starry NightDisplay]::Reset($Device) }
     'RESULT|' + $r
   } else {
     'ERR|unknown action'
@@ -148,7 +148,7 @@ function execText(file, args, timeout) {
 
 function winProvider(opts) {
   const { screen } = require('electron');
-  const scriptPath = path.join(opts.dir, 'ppdesk-resolution.ps1');
+  const scriptPath = path.join(opts.dir, 'starry-night-resolution.ps1');
   const isRdp = opts.isRdp || (() => require('./rdp').isRdpSession());
   let cache = null; // { at, devices } 最近一次 list，resolveDevice + query 连着调用时只跑一次 PowerShell
 
@@ -304,7 +304,7 @@ function macProvider() {
 
 // ---------------------------------------------------------------- 开发 / 测试用 mock
 
-// PPDESK_FAKE_RESOLUTION=1：假显示器 fake-1 有一组常见分辨率，改分辨率会真的改变假屏幕尺寸（测试抓屏自动适配）；
+// STARRY_NIGHT_FAKE_RESOLUTION=1：假显示器 fake-1 有一组常见分辨率，改分辨率会真的改变假屏幕尺寸（测试抓屏自动适配）；
 // 「系统」当前分辨率存在 <userData>/fake-resolution.json（模拟程序崩溃后系统分辨率仍是改过的）；
 // 每次调用追加一行 JSON 到 <userData>/resolution-log.jsonl，e2e 据此检查修改和恢复。
 // =rdp：模拟远程桌面会话；=unsupported：模拟不支持。

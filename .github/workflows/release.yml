@@ -44,7 +44,7 @@ jobs:
       - name: 配置 MSVC 并编译 Windows 系统服务（锁屏远控支持）
         if: matrix.os == 'windows-latest'
         uses: ilammy/msvc-dev-cmd@v1
-      - name: 编译 ppdesk-service.exe
+      - name: 编译 starry-night-service.exe
         if: matrix.os == 'windows-latest'
         run: npm run build:win-service
       - name: 打包
@@ -54,7 +54,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: ppdesk-${{ matrix.os }}
+          name: starry-night-${{ matrix.os }}
           path: |
             dist/*.dmg
             dist/*.exe

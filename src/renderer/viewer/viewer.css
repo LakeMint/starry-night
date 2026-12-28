@@ -1,4 +1,4 @@
-/* PP远程 — 控制端会话窗口 */
+/* 繁星 — 控制端会话窗口 */
 * { box-sizing: border-box; }
 html, body {
   margin: 0;
@@ -102,7 +102,7 @@ body.state-ended #card-ended { display: block; }
 
 .spinner {
   width: 36px; height: 36px; margin: 4px auto 0;
-  border: 3px solid #dfe6f5; border-top-color: #1f6fff; border-radius: 50%;
+  border: 3px solid #dfe6f5; border-top-color: #38bdf8; border-radius: 50%;
   animation: spin .9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -118,14 +118,14 @@ body.state-ended #card-ended { display: block; }
   font-weight: 500;
 }
 .btn:hover { background: #f2f2f5; }
-.btn.primary { background: #1f6fff; border-color: #1f6fff; color: #fff; }
+.btn.primary { background: #38bdf8; border-color: #38bdf8; color: #fff; }
 .btn.primary:hover { background: #185fe0; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.ghost { background: transparent; }
 
 #card-auth { text-align: left; }
 .device-badge { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #e5e5ea; margin-bottom: 16px; }
-.device-icon { width: 40px; height: 40px; border-radius: 10px; background: #e8f0ff; color: #1f6fff; display: flex; align-items: center; justify-content: center; }
+.device-icon { width: 40px; height: 40px; border-radius: 10px; background: #e8f0ff; color: #38bdf8; display: flex; align-items: center; justify-content: center; }
 .device-icon svg { width: 22px; height: 22px; }
 .device-name { font-weight: 600; font-size: 15px; }
 .device-id { color: #86868b; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
@@ -146,7 +146,7 @@ body.state-ended #card-ended { display: block; }
   user-select: text;
 }
 .code-input::placeholder { font: 400 14px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; letter-spacing: 0; color: #b0b0b5; text-transform: none; }
-.code-input:focus { border-color: #1f6fff; box-shadow: 0 0 0 3px rgba(31,111,255,.15); }
+.code-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(31,111,255,.15); }
 .code-input.invalid { border-color: #ff3b30; box-shadow: 0 0 0 3px rgba(255,59,48,.12); }
 .field-hint { color: #86868b; font-size: 12px; margin-top: 6px; }
 .remember-pw { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; color: #48484a; cursor: pointer; user-select: none; }
@@ -156,7 +156,7 @@ body.state-ended #card-ended { display: block; }
 
 .ended-icon { width: 44px; height: 44px; margin: 0 auto; border-radius: 50%; background: #fff0ef; color: #e0352b; display: flex; align-items: center; justify-content: center; }
 .ended-icon svg { width: 24px; height: 24px; }
-.ended-icon.info { background: #e8f0ff; color: #1f6fff; }
+.ended-icon.info { background: #e8f0ff; color: #38bdf8; }
 
 /* ---------------------------------------------------------------- 工具栏 */
 #toolbar-wrap {
@@ -211,11 +211,11 @@ body.state-streaming #toolbar-wrap { display: flex; }
   padding: 0;
   transition: background .15s;
 }
-#toolbar-handle:hover { background: #1f6fff; color: #fff; }
+#toolbar-handle:hover { background: #38bdf8; color: #fff; }
 #toolbar-handle svg { width: 16px; height: 16px; stroke-width: 2.6; }
 /* 收起按钮：带文字、浅底色，比普通图标按钮更醒目 */
 #btn-collapse { background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); margin-left: 2px; }
-#btn-collapse:hover { background: #1f6fff; box-shadow: none; }
+#btn-collapse:hover { background: #38bdf8; box-shadow: none; }
 #btn-pin svg { transform: rotate(35deg); }
 #btn-pin.active svg { fill: currentColor; transform: none; }
 #toolbar-wrap.collapsed #toolbar-handle { display: flex; }
@@ -292,7 +292,7 @@ body.fullscreen #btn-fullscreen .ic-enter { display: none; }
   text-align: left;
   cursor: pointer;
 }
-.menu-item:hover { background: #1f6fff; }
+.menu-item:hover { background: #38bdf8; }
 .menu-item small { margin-left: auto; color: #98989d; font-size: 11px; padding-left: 12px; }
 .menu-item:hover small { color: rgba(255,255,255,.8); }
 .menu-item .check { width: 14px; flex: none; }
@@ -373,14 +373,14 @@ body:has(.tb-item.open) #toasts { z-index: 29; }
 }
 .transfers.show { display: block; }
 .transfers-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
-.link-btn { border: 0; background: none; color: #1f6fff; cursor: pointer; font-size: 12px; padding: 0; }
+.link-btn { border: 0; background: none; color: #38bdf8; cursor: pointer; font-size: 12px; padding: 0; }
 .tf { padding: 8px 0; border-top: 1px solid #ececf0; }
 .tf:first-child { border-top: 0; }
 .tf-row { display: flex; justify-content: space-between; gap: 8px; }
 .tf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .tf-size { color: #86868b; flex: none; font-size: 12px; }
 .tf-bar { height: 4px; margin: 6px 0 4px; border-radius: 2px; background: #e5e5ea; overflow: hidden; }
-.tf-bar span { display: block; height: 100%; width: 0; background: #1f6fff; transition: width .15s; }
+.tf-bar span { display: block; height: 100%; width: 0; background: #38bdf8; transition: width .15s; }
 .tf.done .tf-bar span { background: #34c759; }
 .tf.failed .tf-bar span { background: #ff3b30; }
 .tf-status { color: #86868b; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; -webkit-user-select: text; user-select: text; }

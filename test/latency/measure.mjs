@@ -19,12 +19,12 @@
 //   --no-wait         被控端有别人在连时不等待，直接退出
 //   --dev-host        （配合 --ssh）被控端用 gwin 上的开发版（gwin.mjs useDevHost）：先把本机 src/ 部署过去
 //                     （--no-deploy 跳过），以独立 userData / 设备 ID 启动，测完停掉；安装版不受影响
-//   --viewer-data <dir> 控制端 userData 目录，默认固定的 <tmp>/ppdesk-lat-viewer（沿用同一个设备 ID；
+//   --viewer-data <dir> 控制端 userData 目录，默认固定的 <tmp>/starry-night-lat-viewer（沿用同一个设备 ID；
 //                     每次用新目录会注册新设备，连跑几次就被服务器「新设备注册过于频繁」拒绝）
 //   --root <dir>      用另一份代码（例如主工作区 / 旧版本的检出）当控制端、部署到开发版被控端，做新旧对比；默认本仓库。
-//                     gwin 上的开发版目录可用环境变量 PPDESK_GWIN_DEV 换（见 gwin.mjs）
+//                     gwin 上的开发版目录可用环境变量 STARRY_NIGHT_GWIN_DEV 换（见 gwin.mjs）
 //   --viewer-args "…" 控制端（本机开发版）额外的 Chromium 命令行参数，例如对比时关掉默认的 WebRTC 低延迟设置：
-//                     --viewer-args "--force-fieldtrials=PPDeskBaseline/On/"
+//                     --viewer-args "--force-fieldtrials=Starry NightBaseline/On/"
 import { _electron as electron } from 'playwright';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -114,9 +114,9 @@ async function main() {
   }
   if (!id || !code) throw new Error('缺少设备 ID / 验证码（--ssh 或 --id/--code）');
 
-  const userData = opt.viewerData || path.join(os.tmpdir(), 'ppdesk-lat-viewer');
+  const userData = opt.viewerData || path.join(os.tmpdir(), 'starry-night-lat-viewer');
   fs.mkdirSync(userData, { recursive: true });
-  const env = { ...process.env, PPDESK_SERVER: opt.server, PPDESK_USER_DATA: userData };
+  const env = { ...process.env, STARRY_NIGHT_SERVER: opt.server, STARRY_NIGHT_USER_DATA: userData };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({
     args: [APP_ROOT, '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling', ...(opt.viewerArgs || [])],

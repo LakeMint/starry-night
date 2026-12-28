@@ -1,4 +1,4 @@
-# 自建 PP远程 服务器
+# 自建 繁星 服务器
 
 自己的服务器自己用：不限人数，不和别人抢官方免费服务器的名额。一台 1 核 1G 的 Linux 云服务器就够。
 
@@ -31,7 +31,7 @@ curl -fsSL https://raw.githubusercontent.com/prompt2app/ppdesk/main/deploy/insta
 
 ## 客户端填地址
 
-两台电脑的 PP远程 都打开「菜单 → 设置 → 信令服务器地址」，填脚本打印的地址并保存。「本机」页显示「已连接」「已加密」就可以用了。
+两台电脑的 繁星 都打开「菜单 → 设置 → 信令服务器地址」，填脚本打印的地址并保存。「本机」页显示「已连接」「已加密」就可以用了。
 
 ## 常用操作
 
@@ -78,5 +78,5 @@ curl -fsSL https://raw.githubusercontent.com/prompt2app/ppdesk/main/deploy/insta
 
 - 中转凭证是临时的（默认 24 小时，`TURN_TTL`），泄露了过期就失效；`TURN_SECRET` 两个服务共用。
 - 中转服务禁止转发到内网和本机地址，防止被当成跳板。
-- 证书由 Caddy 自动续期（约 60 天一次）；中转服务只在启动时读证书，脚本装了每月 1 号凌晨 4 点重启它的 systemd 定时器（`systemctl list-timers ppdesk-coturn-restart.timer` 查看）。
+- 证书由 Caddy 自动续期（约 60 天一次）；中转服务只在启动时读证书，脚本装了每月 1 号凌晨 4 点重启它的 systemd 定时器（`systemctl list-timers starry-night-coturn-restart.timer` 查看）。
 - 国内服务器拉 Docker 镜像可能很慢，需要先配置镜像加速；国内机房用 80/443 跑网站一般要求域名备案。

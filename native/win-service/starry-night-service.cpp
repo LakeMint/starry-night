@@ -1,13 +1,13 @@
-// ppdesk-service.cpp
-// PP远程（PPDesk）Windows 系统服务与安全桌面（Winlogon / UAC）代理。
+// starry-night-service.cpp
+// 繁星（Starry Night）Windows 系统服务与安全桌面（Winlogon / UAC）代理。
 // 单文件纯 Win32 API，零第三方依赖；在 GitHub Actions windows-latest 使用 MSVC 直接编译：
-//   cl /O2 /EHsc /DUNICODE /D_UNICODE /MT ppdesk-service.cpp user32.lib gdi32.lib advapi32.lib wtsapi32.lib /Fe:ppdesk-service.exe
+//   cl /O2 /EHsc /DUNICODE /D_UNICODE /MT starry-night-service.cpp user32.lib gdi32.lib advapi32.lib wtsapi32.lib /Fe:starry-night-service.exe
 //
 // 运行模式：
-//   (无参数)      Windows 服务模式（Session 0，LocalSystem），监听控制管道 \\.\pipe\ppdesk-helper-v1
+//   (无参数)      Windows 服务模式（Session 0，LocalSystem），监听控制管道 \\.\pipe\starry-night-helper-v1
 //   --agent       安全桌面代理（在活动控制台会话中由服务拉起），挂接当前输入桌面并抓屏/注入输入
-//   --install     安装并启动 PPDeskService
-//   --uninstall   停止并卸载 PPDeskService
+//   --install     安装并启动 StarryNightService
+//   --uninstall   停止并卸载 StarryNightService
 //   --status      查询服务状态
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -31,11 +31,11 @@
 #include <atomic>
 #include <algorithm>
 
-static const wchar_t* kServiceName = L"PPDeskService";
-static const wchar_t* kServiceDisplay = L"PP远程 服务（锁屏与安全桌面支持）";
-static const wchar_t* kCtrlPipe = L"\\\\.\\pipe\\ppdesk-helper-v1";
-static const wchar_t* kFramePipe = L"\\\\.\\pipe\\ppdesk-frame-v1";
-static const wchar_t* kAgentPipe = L"\\\\.\\pipe\\ppdesk-agent-v1";
+static const wchar_t* kServiceName = L"StarryNightService";
+static const wchar_t* kServiceDisplay = L"繁星 服务（锁屏与安全桌面支持）";
+static const wchar_t* kCtrlPipe = L"\\\\.\\pipe\\starry-night-helper-v1";
+static const wchar_t* kFramePipe = L"\\\\.\\pipe\\starry-night-frame-v1";
+static const wchar_t* kAgentPipe = L"\\\\.\\pipe\\starry-night-agent-v1";
 
 static SERVICE_STATUS g_svcStatus = {};
 static SERVICE_STATUS_HANDLE g_svcHandle = nullptr;
@@ -298,7 +298,7 @@ static int RunAgent() {
     // 连接帧输出管道（允许 Electron 端作为服务端等待，或代理作为服务端）
     std::thread capThread(CaptureLoop);
 
-    // 帧管道监听线程：Electron 主进程连接 \\.\pipe\ppdesk-frame-v1
+    // 帧管道监听线程：Electron 主进程连接 \\.\pipe\starry-night-frame-v1
     std::thread frameServer([]() {
         while (g_running) {
             SECURITY_ATTRIBUTES sa = {};
@@ -612,7 +612,7 @@ static int InstallService() {
         CloseServiceHandle(svc);
     }
     CloseServiceHandle(scm);
-    std::printf("PPDeskService installed.\n");
+    std::printf("StarryNightService installed.\n");
     return 0;
 }
 
@@ -631,7 +631,7 @@ static int UninstallService() {
     DeleteService(svc);
     CloseServiceHandle(svc);
     CloseServiceHandle(scm);
-    std::printf("PPDeskService uninstalled.\n");
+    std::printf("StarryNightService uninstalled.\n");
     return 0;
 }
 

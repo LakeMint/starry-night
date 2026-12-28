@@ -1,5 +1,5 @@
 'use strict';
-// 控制端会话窗口 preload：暴露 window.ppdesk（见 SPEC 第 6 节 viewer-preload.js）
+// 控制端会话窗口 preload：暴露 window.starryNight（见 SPEC 第 6 节 viewer-preload.js）
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const platform = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'win' : 'linux';
@@ -12,7 +12,7 @@ function subscribe(channel, cb, onSubscribe) {
   return () => ipcRenderer.removeListener(channel, listener);
 }
 
-contextBridge.exposeInMainWorld('ppdesk', {
+contextBridge.exposeInMainWorld('starryNight', {
   platform,
   getSession: () => ipcRenderer.invoke('viewer:getSession'),
   // remember：勾了「记住密码（下次自动连接）」；只有对方确认是固定密码时主进程才加密保存

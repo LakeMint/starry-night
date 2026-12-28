@@ -1,7 +1,7 @@
 'use strict';
 // 生成 THIRD_PARTY_NOTICES.txt：安装包里实际带上的第三方组件（生产依赖 + Electron 运行时）及其许可原文。
 // 打包前自动运行（package.json 的 dist:* 脚本），输出到 build/THIRD_PARTY_NOTICES.txt，再由 electron-builder
-// 的 extraResources 放进安装包（mac：PP远程.app/Contents/Resources/；Windows：安装目录\resources\）。
+// 的 extraResources 放进安装包（mac：繁星.app/Contents/Resources/；Windows：安装目录\resources\）。
 //
 // 依赖清单取自 package-lock.json 里非 dev 的包，只收本机 node_modules 里确实装了的
 // （按平台的可选依赖，例如只在 mac 装的 node-mac-permissions，在 Windows 上没装也不会被打进包）。
@@ -129,9 +129,9 @@ for (const id of needStd) {
 }
 
 const lines = [];
-lines.push('PP远程（PPDesk）第三方组件许可声明 / Third-Party Notices');
+lines.push('繁星（Starry Night）第三方组件许可声明 / Third-Party Notices');
 lines.push('');
-lines.push(`PP远程 ${pkg.version} 以 ${pkg.license} 许可发布，源代码：${pkg.homepage}`);
+lines.push(`繁星 ${pkg.version} 以 ${pkg.license} 许可发布，源代码：${pkg.homepage}`);
 lines.push('本程序的许可原文见同目录下的 LICENSE 文件。');
 lines.push('');
 lines.push('本程序包含以下第三方组件，各自按其许可发布，许可原文附后。');

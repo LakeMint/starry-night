@@ -98,7 +98,7 @@ function createTray(opts) {
   const icon = createIcon();
   let remoteIcon = null;
   const tray = new Tray(icon);
-  tray.setToolTip('PP远程');
+  tray.setToolTip('繁星');
   let last = null;
   let lastRemote = false;
 
@@ -125,7 +125,7 @@ function createTray(opts) {
         },
       },
       {
-        label: '允许远程协助',
+        label: '允许星轨互联',
         type: 'checkbox',
         checked: !!state.allowRemote,
         click: (item) => opts.setAllowRemote(item.checked),
@@ -135,7 +135,7 @@ function createTray(opts) {
         { label: '断开远程桌面（保持可被远控）', click: () => opts.rdpToConsole() },
       ] : []),
       { type: 'separator' },
-      { label: '退出PP远程', click: () => opts.quit() },
+      { label: '退出繁星', click: () => opts.quit() },
     ];
     const menu = Menu.buildFromTemplate(template);
     tray.setContextMenu(menu);
@@ -156,7 +156,7 @@ function createTray(opts) {
   }
 
   /**
-   * 悬浮条刚被隐藏：发一条系统通知，告诉本机用户 PP远程 仍在被远程控制、去哪里找图标。
+   * 悬浮条刚被隐藏：发一条系统通知，告诉本机用户 繁星 仍在被远程控制、去哪里找图标。
    * Windows 新装程序的托盘图标默认收在任务栏「^」里看不见；mac 菜单栏项目多时可能被刘海挡住。
    */
   function notifyOverlayHidden(why) {

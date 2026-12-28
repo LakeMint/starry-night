@@ -20,7 +20,7 @@
 | gwin（谷歌云香港，Windows Server 2022，4 核 16GB） | `ssh gwin`（经 p2a-runner 跳转；用户 ppadmin） | 自动登录桌面会话 1，屏幕 1920×1080，装着最新安装版。不测时关机省钱。 |
 | win188（公司局域网，Windows） | `ssh win188`（只在公司网络可达） | 用户日常用微软远程桌面登录它，别对它 tscon/tsdiscon/logoff。 |
 | mvn（腾讯云，Windows Server 2008 R2 = Win7 内核，2GB） | `ssh mvn` | Electron 23+ 和 WebView2 都不支持，不作为支持目标。 |
-| Mac（用户本机） | — | 用户一直在用 /Applications/PP远程.app，测试不能杀它；测试窗口会弹到用户屏幕上，尽量不抢焦点。 |
+| Mac（用户本机） | — | 用户一直在用 /Applications/繁星.app，测试不能杀它；测试窗口会弹到用户屏幕上，尽量不抢焦点。 |
 
 - 本机端口 8877–8879 几个任务共用，用前 `lsof` 看，只停自己的进程。
 - 测试用的被控端要连本地测试服务器，不要注册到正式服务器（名字和用户的 Mac 一样，容易认错）。
@@ -43,7 +43,7 @@
 
 1. **macOS「本地网络」权限**：安装版没有 `NSLocalNetworkUsageDescription` 时局域网连接被系统直接拒（EHOSTUNREACH，几毫秒内返回），只能走中转。终端拉起的开发版继承终端的权限，所以开发时测不出来。Tauri 版 Info.plist 一样要加；被拒过的只能用户去「系统设置 › 隐私与安全性 › 本地网络」打开（Electron 版启动时探测到被拒会弹窗引导）。
 2. **ad-hoc 签名**：TCC 授权（屏幕录制、辅助功能、本地网络）绑在签名上，每次更新都会丢，设置里开关却还显示开着。需要稳定签名。
-3. **Clash TUN（用户 Mac 上开着）**：域名被解析成 198.18.x 假地址，WebRTC 流量被代理成 TCP，RTT 从几十 ms 变成 200ms+、丢包 7–13%，码率被自适应一路降到几百 Kbps，看起来就是「糊、卡」。用户的 Clash Verge 已加规则 `PROCESS-NAME,PP远程` / `PP远程 Helper` / `PP远程 Helper (Renderer)` → DIRECT。**Rust 版的进程名不同；WKWebView 的 WebRTC 流量走 `com.apple.WebKit.Networking` 进程**，PROCESS-NAME 规则对不上，要提前考虑（例如媒体走 Rust 端、或者检测到代理时提示）。
+3. **Clash TUN（用户 Mac 上开着）**：域名被解析成 198.18.x 假地址，WebRTC 流量被代理成 TCP，RTT 从几十 ms 变成 200ms+、丢包 7–13%，码率被自适应一路降到几百 Kbps，看起来就是「糊、卡」。用户的 Clash Verge 已加规则 `PROCESS-NAME,繁星` / `繁星 Helper` / `繁星 Helper (Renderer)` → DIRECT。**Rust 版的进程名不同；WKWebView 的 WebRTC 流量走 `com.apple.WebKit.Networking` 进程**，PROCESS-NAME 规则对不上，要提前考虑（例如媒体走 Rust 端、或者检测到代理时提示）。
 4. **mDNS**：Electron 版关掉了 WebRTC 的 `.local` 地址隐藏；WKWebView / WebView2 会把本机 IP 隐藏成 `.local`，Rust 端必须能解析（webrtc-rs MulticastDnsMode::QueryOnly），否则局域网直连失败。
 5. 选中的候选对要写日志（类型、协议、网段），同网段却走中转时给用户提示原因。
 
@@ -65,7 +65,7 @@
 ## Rust 版路线（用户 2026-12-02 定）
 
 - **第三阶段（M3）：控制端原生收流与显示。** 控制端不再用 WebView（WKWebView / WebView2）的 WebRTC 播放画面，改成 Rust 自己收流、硬件解码（mac VideoToolbox、Windows Media Foundation / D3D11）、直接渲染：收到一帧立即显示，自己控制接收缓冲（实测 WebView 的 jitter buffer 在有丢包重传时会多等约一个 RTT，约 190ms），参考 Parsec 的做法。目标是端到端延迟质的下降。界面（工具栏、菜单）仍可用 WebView 叠加。
-- **参考项目 CrossDesk**（github.com/kunkundi/crossdesk，C++，GPL-3.0）：定位与 PP远程几乎相同（9 位 ID + 密码、自建服务器、P2P/TURN）。**GPL 有传染性，只看设计、文档和功能，不复制代码**（与 RustDesk AGPL 同样处理）。0.1.8 发布后派任务只读它的文档与公开设计，整理参考报告，重点三块：
+- **参考项目 CrossDesk**（github.com/kunkundi/crossdesk，C++，GPL-3.0）：定位与 繁星几乎相同（9 位 ID + 密码、自建服务器、P2P/TURN）。**GPL 有传染性，只看设计、文档和功能，不复制代码**（与 RustDesk AGPL 同样处理）。0.1.8 发布后派任务只读它的文档与公开设计，整理参考报告，重点三块：
   1. 低延迟方案：自研传输层 MiniRTC、H.265/AV1 硬件编解码、原生解码显示（对应上面的 M3）。
   2. Windows 服务模式：登录前远控、绕开 UAC 弹窗与管理员程序无法操作的问题（见下文「Windows 安装与运行」第 7 条）。
   3. Agent / MCP：让 AI 通过 MCP 观察和操作远程电脑、人可随时接管，和 prompt2app 的 AI 定位契合。
@@ -73,13 +73,13 @@
 
 ## 被控端远程点最小化后卡死（0.1.7，2026-12-02 用户实测复现）
 
-- 现象：控制端远程点被控端（Windows）上 PP远程 主窗口右上角的「最小化」，整个被控端卡死：控制端画面约 1 fps、操作没反应、光标同步 0 次/s，几分钟后控制端提示「网络连接已中断」；服务器上被控端也会显示「对方不在线」。
-- 真正原因（看 gwin 的 `%APPDATA%\PP远程\logs\ppdesk.log` 得出）：卡住的是**主进程 UI 线程**，不是 host 页面。host 页面每 10 秒的 [视频] 统计都带着渲染进程时间戳照常生成（4:05:46、4:05:56……），但这些日志要经主进程写文件，16:05:37–16:09:44 一条没写，主进程恢复后一次性补写。
+- 现象：控制端远程点被控端（Windows）上 繁星 主窗口右上角的「最小化」，整个被控端卡死：控制端画面约 1 fps、操作没反应、光标同步 0 次/s，几分钟后控制端提示「网络连接已中断」；服务器上被控端也会显示「对方不在线」。
+- 真正原因（看 gwin 的 `%APPDATA%\繁星\logs\starry-night.log` 得出）：卡住的是**主进程 UI 线程**，不是 host 页面。host 页面每 10 秒的 [视频] 统计都带着渲染进程时间戳照常生成（4:05:46、4:05:56……），但这些日志要经主进程写文件，16:05:37–16:09:44 一条没写，主进程恢复后一次性补写。
   - 输入注入原来在主进程做（host 页面 → IPC → `input.js`，nut-js / libnut，Windows 上是 SendInput）。
   - 注入的「按下」落在主进程**自己拥有的窗口**的非客户区（标题栏按钮）时，Windows 的 DefWindowProc 在该线程里进入模态跟踪循环，一直等到鼠标抬起；这期间 Electron 主进程的 JS / IPC 都不处理，「抬起」永远注入不了——自己等自己。
   - 同类情形：拖 PP 窗口标题栏、拖边框调大小、点最大化/关闭、点系统菜单等。主进程里的光标轮询（`screen.getCursorScreenPoint`）、信令心跳也一起停，所以控制端光标 0 次/s、服务器判离线。
 - 修复（fix/input-utility）：输入注入移到 Electron `utilityProcess`（`src/main/input-worker.js`），主进程用 `MessageChannelMain` 给每个已认证会话的 host 页面和注入子进程之间建一条直连 MessagePort，输入事件 renderer → 子进程直接走，不经主进程 UI 线程；主进程卡在模态循环里时「抬起」照常注入，模态循环随即结束。Windows 上光标位置和指针形状（cursor-shape.js 的常驻 PowerShell）也改由子进程取，主进程卡住时控制端照样看得到光标在动、形状在变。
-  - 开关：Windows 默认启用；mac 默认仍在主进程注入（辅助功能权限归属未经真机验证），`PPDESK_INPUT_UTILITY=1` 强制启用、`=0` 强制关闭。
+  - 开关：Windows 默认启用；mac 默认仍在主进程注入（辅助功能权限归属未经真机验证），`STARRY_NIGHT_INPUT_UTILITY=1` 强制启用、`=0` 强制关闭。
   - 子进程启动失败 / nut-js 加载失败 / 崩溃：自动回退主进程注入（日志 `[input-utility]`）。启动超时、启动后立即退出、运行中崩溃都只算一次失败，下次会话重启子进程；连续失败 3 次才本次运行停用，子进程正常服务完一个会话就清零。nut-js 加载失败这种确定性错误直接停用。
   - 崩溃时子进程记的「仍按着的键 / 鼠标键」会随进程丢失，而 SendInput 注入的按下状态不会因注入进程退出而恢复。所以子进程每次按下状态变化都把 code 和键号同步给主进程，崩溃时主进程按最后同步的状态补抬起（input-log 里是 `release-all`、`why:'utility-exit'`）。host-preload 也监听 port 的 close 事件，尽早改走 IPC。
   - 本机验证：`node test/e2e/input-block.mjs` 在主进程里 busy-wait 3 秒模拟 UI 线程卡住，期间控制端的移动、按下、抬起、按键都由子进程注入（`--control` 对照组走主进程注入，阻塞期间一条都注入不了）。
@@ -143,7 +143,7 @@ gwin 4 核无 GPU：快速滚动 AV1 1080p CPU 满（18fps），VP8 1080p 码率
    - 控制端点「断开」/ 关窗口、被控端结束会话时，0.1.8 直接销毁窗口，**页面里的 RTCPeerConnection 没 close，UDP 中转分配不释放**（TCP / TLS 随连接关闭释放），要等 coturn 10 分钟后过期。本机 TURN 实测：0.1.8 断开后分配一直不释放；0.1.9 断开 125–220ms 内释放。
    - 0.1.9：两端 `max-bundle`（每端每会话 3 个），所有关闭路径都先 `pc.close()` 再销毁窗口（被控端主进程发本地 bye，页面关完回 `session:tornDown`，最多等 500ms）。gwin 连续快速连接 / 断开 10 次：两端 0 次 486，被控端每次都有 3 个中转候选；同时段 coturn 日志分配 +44 / −48（及时释放）。同一 gwin 上 0.1.8 代码跑完两次会话后第三次就出现 `turns:…:5349?transport=tcp 486`。控制端那一半（Mac）因为 Clash 只有 UDP 中转候选，「每端 3 个」对控制端是按代码（同样 max-bundle + 先 close）推的，没有单独实测。
    - 线上配额放宽见 `deploy/UPGRADE-0.1.9.md`（未上线）。coturn 日志里的 Global allocation count 不准（被拒的分配也加 1）。
-9. **Clash TUN 下 TCP / TLS 中转连不上（环境问题，不是服务器 / 客户端的问题）**：用户 Mac 开着 Clash 时，开发版控制端 `turn:…?transport=tcp` 和 `turns:…:5349` 都报 701，只剩 UDP 中转候选。实测：按域名连（Clash fake-ip 198.18.x，走 Clash 规则 / 代理节点）TCP 3478 被直接关闭、TLS 5349 被 RST；同一台机器直接连真实 IP 34.92.156.98，TCP 和 TLS 的 STUN 请求都正常返回。开发版进程名是 Electron，不在用户的 `PROCESS-NAME,PP远程 → DIRECT` 规则里；安装版走 DIRECT 规则不受影响。建议 Clash 加 `DOMAIN,desk.prompt2app.dev,DIRECT`。
+9. **Clash TUN 下 TCP / TLS 中转连不上（环境问题，不是服务器 / 客户端的问题）**：用户 Mac 开着 Clash 时，开发版控制端 `turn:…?transport=tcp` 和 `turns:…:5349` 都报 701，只剩 UDP 中转候选。实测：按域名连（Clash fake-ip 198.18.x，走 Clash 规则 / 代理节点）TCP 3478 被直接关闭、TLS 5349 被 RST；同一台机器直接连真实 IP 34.92.156.98，TCP 和 TLS 的 STUN 请求都正常返回。开发版进程名是 Electron，不在用户的 `PROCESS-NAME,繁星 → DIRECT` 规则里；安装版走 DIRECT 规则不受影响。建议 Clash 加 `DOMAIN,desk.prompt2app.dev,DIRECT`。
 
 ## 0.1.9 比 0.1.8 出画面慢？（0.1.10 交替 A/B，2026-12-03 gwin）
 

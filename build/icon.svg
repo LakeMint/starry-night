@@ -1,21 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- PP远程 · 方向A 稿1「对扣双P」：正立 P（白）与 180° 旋转的 P（电光黄）上下扣合，象征两端握手连接
-       评审后修正：黄色那一半去掉字怀，做成实心的"另一半"，不再被读成 d（整体读作 Pd）；16px 黄块也不再发灰 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2A2D37"/>
-      <stop offset="1" stop-color="#101217"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090F22"/>
+      <stop offset="55%" stop-color="#0E1A3D"/>
+      <stop offset="100%" stop-color="#172554"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFE14D"/>
-      <stop offset="1" stop-color="#FFC400"/>
+    <radialGradient id="haloCyan" cx="30%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#090F22" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haloGold" cx="72%" cy="36%" r="44%">
+      <stop offset="0%" stop-color="#FCD34D" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#090F22" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arc" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5CE1E6"/>
+      <stop offset="50%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#FFD166"/>
     </linearGradient>
-    <path id="p" fill-rule="evenodd" d="M0 9 A9 9 0 0 1 9 0 H24 A12 12 0 0 1 24 24 H12 V52 H9 A9 9 0 0 1 0 43 Z M12 8 H24 A4 4 0 0 1 24 16 H12 Z"/>
-    <path id="q" d="M0 9 A9 9 0 0 1 9 0 H24 A12 12 0 0 1 24 24 H12 V52 H9 A9 9 0 0 1 0 43 Z"/>
   </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#plate)"/>
-  <g transform="translate(262.4 262.4) scale(9.6)">
-    <use href="#p" fill="#FFFFFF"/>
-    <use href="#q" fill="url(#gold)" transform="rotate(180 26 26)"/>
-  </g>
+  <rect x="100" y="100" width="824" height="824" rx="188" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="188" fill="url(#haloCyan)"/>
+  <rect x="100" y="100" width="824" height="824" rx="188" fill="url(#haloGold)"/>
+  <rect x="102" y="102" width="820" height="820" rx="186" fill="none" stroke="#5CE1E6" stroke-opacity="0.28" stroke-width="4"/>
+
+  <!-- Orbital Ring -->
+  <ellipse cx="512" cy="540" rx="286" ry="118" fill="none" stroke="#BAE6FD" stroke-opacity="0.20" stroke-width="4" stroke-dasharray="14 20"/>
+
+  <!-- Magpie Bridge Arc -->
+  <path d="M 224 652 Q 512 372 800 652" fill="none" stroke="url(#arc)" stroke-width="34" stroke-linecap="round" opacity="0.22"/>
+  <path d="M 224 652 Q 512 372 800 652" fill="none" stroke="url(#arc)" stroke-width="20" stroke-linecap="round"/>
+
+  <!-- Twin Stars (Altair & Vega) -->
+  <path d="M 332 308 L 344 372 L 408 384 L 344 396 L 332 460 L 320 396 L 256 384 L 320 372 Z" fill="#5CE1E6"/>
+  <circle cx="332" cy="384" r="16" fill="#E0F2FE"/>
+
+  <path d="M 692 296 L 702 350 L 756 360 L 702 370 L 692 424 L 682 370 L 628 360 L 682 350 Z" fill="#FFD166"/>
+  <circle cx="692" cy="360" r="14" fill="#FEF9C3"/>
+
+  <!-- Center Star Spark -->
+  <circle cx="512" cy="512" r="24" fill="#FFFFFF"/>
+  <circle cx="512" cy="512" r="46" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="5"/>
+
+  <!-- Accent Mini Stars -->
+  <circle cx="512" cy="260" r="9" fill="#E2E8F0" opacity="0.85"/>
+  <circle cx="248" cy="528" r="7" fill="#7DD3FC" opacity="0.7"/>
+  <circle cx="776" cy="516" r="8" fill="#FDE68A" opacity="0.75"/>
 </svg>

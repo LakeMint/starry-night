@@ -1,5 +1,5 @@
 /*
- * PP远程 PPDesk — 被控端悬浮条
+ * 繁星 Starry Night — 被控端悬浮条
  * 单会话：「设备 123 456 789（名字）正在远程控制本机 · 00:12:34 [断开]」
  * 多会话：显示数量，可用 ‹ › 切换查看每个会话，支持单个断开与全部断开。
  * 平时缩成小标签「● 00:12:34」；展开/缩回由主进程按鼠标位置改窗口大小（overlay-window.js），
@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var ED = window.ppdesk;
+  var ED = window.starryNight;
   var R = window.EDRtc;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -137,7 +137,7 @@
   });
   // 托盘叫法：mac 是「菜单栏」，Windows 是「任务栏右下角托盘」
   var trayName = ED && ED.platform === 'mac' ? '菜单栏' : '任务栏右下角托盘';
-  $('hide').title = '隐藏提示条（也可右键提示条）：本次远控期间不再显示，' + trayName + '的 PP远程 图标会显示「远控中」，可在它的菜单里重新显示或断开';
+  $('hide').title = '隐藏提示条（也可右键提示条）：本次远控期间不再显示，' + trayName + '的 繁星 图标会显示「远控中」，可在它的菜单里重新显示或断开';
   $('hide').addEventListener('click', function () {
     try { ED.hide(); } catch (e) { console.error(e); }
   });

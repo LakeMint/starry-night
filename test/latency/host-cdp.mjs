@@ -1,4 +1,4 @@
-// 被控端内部打点（不改被控端代码）：被控端 PP远程 以
+// 被控端内部打点（不改被控端代码）：被控端 繁星 以
 //   --remote-debugging-port=9222 --inspect=9229
 // 启动（gwin.restartHost 可以做），这里经 ssh 隧道连上：
 //   渲染进程（host.html）：用 Runtime.queryObjects 找到 RTCPeerConnection / ctrl 通道，

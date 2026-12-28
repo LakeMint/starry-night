@@ -7,7 +7,7 @@ const path = require('path');
 const { Store, genTempCode, CODE_CHARS } = require('../../src/main/store');
 
 function tmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-store-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-store-'));
 }
 const quiet = { log: () => {} };
 

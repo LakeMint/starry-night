@@ -1,4 +1,4 @@
-/* host 预览 mock：模拟 host-preload 暴露的 window.ppdesk */
+/* host 预览 mock：模拟 host-preload 暴露的 window.starryNight */
 (function () {
   'use strict';
   var cbs = [];
@@ -12,7 +12,7 @@
     cbs.forEach(function (cb) { cb(m.data); });
   });
 
-  window.ppdesk = {
+  window.starryNight = {
     isFakeScreen: true,
     getSession: function () {
       return Promise.resolve({ connId: 'mock-conn', peerId: '123456789', peerName: '控制端', iceServers: [], quality: 'balanced' });

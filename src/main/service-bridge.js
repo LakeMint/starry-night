@@ -1,12 +1,12 @@
 'use strict';
-// Windows 系统服务模式桥接层（PPDeskService）：
-// - 通过控制管道 \\.\pipe\ppdesk-helper-v1 查询当前输入桌面（Default / Winlogon）、启停抓屏、转发输入；
-// - 通过帧管道 \\.\pipe\ppdesk-frame-v1 接收 BGRA 原始帧，交给 host 窗口绘制到 <canvas> 并通过 captureStream() 推给 WebRTC。
+// Windows 系统服务模式桥接层（StarryNightService）：
+// - 通过控制管道 \\.\pipe\starry-night-helper-v1 查询当前输入桌面（Default / Winlogon）、启停抓屏、转发输入；
+// - 通过帧管道 \\.\pipe\starry-night-frame-v1 接收 BGRA 原始帧，交给 host 窗口绘制到 <canvas> 并通过 captureStream() 推给 WebRTC。
 // - 服务未安装或非 Windows 平台时，所有检测自动返回不可用，100% 回退到原有的 desktopCapturer + nut-js 流程。
 const net = require('net');
 
-const CTRL_PIPE = '\\\\.\\pipe\\ppdesk-helper-v1';
-const FRAME_PIPE = '\\\\.\\pipe\\ppdesk-frame-v1';
+const CTRL_PIPE = '\\\\.\\pipe\\starry-night-helper-v1';
+const FRAME_PIPE = '\\\\.\\pipe\\starry-night-frame-v1';
 const FRAME_MAGIC = Buffer.from('PPDF', 'ascii');
 const FRAME_HEADER_LEN = 16;
 

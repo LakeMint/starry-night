@@ -1,5 +1,5 @@
 'use strict';
-// PP远程 PPDesk —— Electron 主进程入口
+// 繁星 Starry Night —— Electron 主进程入口
 const path = require('path');
 const { fileURLToPath } = require('url');
 const {
@@ -18,7 +18,7 @@ const {
 } = require('electron');
 
 // ---------- userData 覆盖与单实例锁（必须在 ready 之前） ----------
-const USER_DATA_OVERRIDE = process.env.PPDESK_USER_DATA;
+const USER_DATA_OVERRIDE = process.env.STARRY_NIGHT_USER_DATA;
 if (USER_DATA_OVERRIDE) {
   app.setPath('userData', path.resolve(USER_DATA_OVERRIDE));
 }
@@ -133,9 +133,9 @@ async function promptLocalNetwork() {
     if (store && store.get && store.get('localNetworkPromptOff')) return;
     const r = await dialog.showMessageBox({
       type: 'warning',
-      title: 'PP远程',
-      message: '请允许 PP远程 访问「本地网络」',
-      detail: '没有这个权限时，和同一局域网里的电脑也只能经服务器中转，画面会卡、延迟高。\n\n点「去打开」后，在「本地网络」列表里把 PP远程 的开关打开，然后重新打开 PP远程。',
+      title: '繁星',
+      message: '请允许 繁星 访问「本地网络」',
+      detail: '没有这个权限时，和同一局域网里的电脑也只能经服务器中转，画面会卡、延迟高。\n\n点「去打开」后，在「本地网络」列表里把 繁星 的开关打开，然后重新打开 繁星。',
       buttons: ['去打开', '以后再说', '不再提醒'],
       defaultId: 0,
       cancelId: 1,
@@ -178,7 +178,7 @@ let updateShown = null;     // 要在主界面提示的新版本（update.evalua
 
 // ---------- 状态 ----------
 function effectiveServerUrl() {
-  return process.env.PPDESK_SERVER || store.get('serverUrl');
+  return process.env.STARRY_NIGHT_SERVER || store.get('serverUrl');
 }
 
 /** ws:// 连到非本机、非局域网地址时，信令内容（设备名、在线状态等）是明文，提示用户改用 wss:// */
@@ -210,7 +210,7 @@ function buildState() {
     platform: PLATFORM,
     online: !!(signaling && signaling.online),
     serverUrl: effectiveServerUrl(),
-    serverUrlLocked: !!process.env.PPDESK_SERVER,
+    serverUrlLocked: !!process.env.STARRY_NIGHT_SERVER,
     serverInsecure: isInsecureServer(effectiveServerUrl()),
     serverSecure: /^wss:\/\//i.test(effectiveServerUrl() || ''),
     serverError: signaling ? signaling.error : null,
@@ -251,7 +251,7 @@ function createMainWindow(showOnReady) {
     minWidth: 860,
     minHeight: 600,
     show: false,
-    title: 'PP远程',
+    title: '繁星',
     backgroundColor: '#ffffff',
     webPreferences: {
       preload: path.join(PRELOAD_DIR, 'app-preload.js'),
@@ -306,16 +306,16 @@ function setupMenu() {
   }
   const template = [
     {
-      label: 'PP远程',
+      label: '繁星',
       submenu: [
-        { role: 'about', label: '关于PP远程' },
+        { role: 'about', label: '关于繁星' },
         { label: '检查更新…', click: () => checkUpdateFromMenu() },
         { type: 'separator' },
-        { role: 'hide', label: '隐藏PP远程' },
+        { role: 'hide', label: '隐藏繁星' },
         { role: 'hideOthers', label: '隐藏其他' },
         { role: 'unhide', label: '全部显示' },
         { type: 'separator' },
-        { label: '退出PP远程', accelerator: 'Command+Q', click: quitApp },
+        { label: '退出繁星', accelerator: 'Command+Q', click: quitApp },
       ],
     },
     {
@@ -354,8 +354,8 @@ function updatePlatformKey() {
 }
 
 function setupUpdater() {
-  const url = (process.env.PPDESK_UPDATE_URL || '').trim() || update.DEFAULT_URL;
-  if (url !== update.DEFAULT_URL) log('[update] 版本信息地址由环境变量 PPDESK_UPDATE_URL 指定：', url);
+  const url = (process.env.STARRY_NIGHT_UPDATE_URL || '').trim() || update.DEFAULT_URL;
+  if (url !== update.DEFAULT_URL) log('[update] 版本信息地址由环境变量 STARRY_NIGHT_UPDATE_URL 指定：', url);
   updater = update.createUpdateChecker({
     url,
     current: app.getVersion(),
@@ -416,7 +416,7 @@ async function rdpToConsole() {
     cancelled: '没有获得管理员权限，未切换。',
     unknown: '无法识别当前会话，未切换。',
   }[r.reason] || '切换失败。';
-  dialog.showMessageBox({ type: 'info', title: 'PP远程', message: '断开远程桌面（保持可被远控）', detail: msg }).catch(() => {});
+  dialog.showMessageBox({ type: 'info', title: '繁星', message: '断开远程桌面（保持可被远控）', detail: msg }).catch(() => {});
 }
 
 // ---------- 权限 ----------
@@ -660,7 +660,7 @@ function registerIpc() {
     if (patch.deviceName && patch.deviceName !== prevName && signaling.online) {
       signaling.send({ type: 'rename', name: patch.deviceName });
     }
-    if (patch.serverUrl && patch.serverUrl !== prevUrl && !process.env.PPDESK_SERVER) {
+    if (patch.serverUrl && patch.serverUrl !== prevUrl && !process.env.STARRY_NIGHT_SERVER) {
       signaling.restart();
     }
     if (patch.launchAtLogin !== undefined) applyLoginItem(patch.launchAtLogin);
@@ -1079,7 +1079,7 @@ app.whenReady().then(() => {
     setTimeout(() => {
       probeLocalNetwork().then((r) => {
         if (r.state === 'denied') {
-          log(`[网络] 本地网络权限：被 macOS 拦截（${r.detail}），局域网内只能走中转。请在「系统设置 › 隐私与安全性 › 本地网络」里打开 PP远程`);
+          log(`[网络] 本地网络权限：被 macOS 拦截（${r.detail}），局域网内只能走中转。请在「系统设置 › 隐私与安全性 › 本地网络」里打开 繁星`);
           promptLocalNetwork();
         } else {
           log(`[网络] 本地网络权限：${r.state === 'allowed' ? '正常' : '未知'}（${r.detail}）`);

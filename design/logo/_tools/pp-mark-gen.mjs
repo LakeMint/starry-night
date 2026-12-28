@@ -58,7 +58,7 @@ function write(dir, name, s) {
   // 图标：符号 48 单位 → 约 500px
   const s = 9.6, ox = 512 - (g.W / 2) * s, oy = 512 - (g.H / 2) * s;
   const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- PP远程 · 方向A 稿1「对扣双P」：正立 P（白）与 180° 旋转的 P（电光黄）上下扣合，象征两端握手连接 -->
+  <!-- 繁星 · 方向A 稿1「对扣双P」：正立 P（白）与 180° 旋转的 P（电光黄）上下扣合，象征两端握手连接 -->
   <defs>
     <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#2A2D37"/>
@@ -99,7 +99,7 @@ function write(dir, name, s) {
   const back = `translate(${dx} ${dy})`, front = `translate(0 0)`;
   const s = 9.6, ox = 512 - (W / 2) * s, oy = 512 - (H / 2) * s;
   const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- PP远程 · 方向A 稿2「叠影双P」：墨色 P = 本机，压在右下方珊瑚粉 P（远端）的竖笔上，前后一牵就连上 -->
+  <!-- 繁星 · 方向A 稿2「叠影双P」：墨色 P = 本机，压在右下方珊瑚粉 P（远端）的竖笔上，前后一牵就连上 -->
   <defs>
     <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#FFFFFF"/>

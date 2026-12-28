@@ -6,7 +6,7 @@
 
 ## 线上现状（2026-12-02 只读查看）
 
-- 部署目录 `/srv/ppdesk/deploy`，compose 项目名 `ppdesk`，用的是 `docker-compose.external-caddy.yml`，容器 `ppdesk-coturn-1`（coturn/coturn:4.6）
+- 部署目录 `/srv/ppdesk/deploy`，compose 项目名 `ppdesk`，用的是 `docker-compose.external-caddy.yml`，容器 `starry-night-coturn-1`（coturn/coturn:4.6）
 - `.env`：`USER_QUOTA=6`、`TOTAL_QUOTA=60`、`MAX_BPS=500000`、`BPS_CAPACITY=6250000`
 - `coturn/turnserver.conf.template`、`coturn/run.sh` 与仓库 main 分支一致
 
@@ -43,8 +43,8 @@ sudo sed -i '/^no-loopback-peers$/d' coturn/turnserver.conf.template
 sudo docker compose -p ppdesk -f docker-compose.external-caddy.yml up -d coturn
 
 # 4) 检查
-sudo docker logs --since 2m ppdesk-coturn-1 2>&1 | grep -iE 'quota|bad configuration|error|使用证书' | head
-sudo docker exec ppdesk-coturn-1 grep -E '^(user-quota|total-quota|max-bps)' /tmp/turnserver.conf
+sudo docker logs --since 2m starry-night-coturn-1 2>&1 | grep -iE 'quota|bad configuration|error|使用证书' | head
+sudo docker exec starry-night-coturn-1 grep -E '^(user-quota|total-quota|max-bps)' /tmp/turnserver.conf
 ```
 
 验证：两台设备连续快速连接 8 次以上，两端日志里不应再出现 `[ICE] 候选收集出错 … 486`，统计栏能看到中转候选（`本地候选 … relay/udp`）。

@@ -1,4 +1,4 @@
-# PP远程 PPDesk：服务器上已经有 Caddy（占用 80/443）时用这个文件，只跑信令 + coturn。
+# 繁星 Starry Night：服务器上已经有 Caddy（占用 80/443）时用这个文件，只跑信令 + coturn。
 # 在已有的 Caddyfile 里加一段（见 deploy/README.md「已有 Nginx / Caddy」一节）：
 #   desk.example.com {
 #     reverse_proxy 127.0.0.1:7788
@@ -11,7 +11,7 @@ name: ppdesk
 services:
   signal:
     build: ../server
-    image: ppdesk-server:local
+    image: starry-night-server:local
     restart: always
     network_mode: host          # 只监听 127.0.0.1:7788，由宿主机上的 Caddy 反代成 wss
     environment:

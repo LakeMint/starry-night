@@ -15,7 +15,7 @@ const require = createRequire(path.join(ROOT, 'server', 'package.json'));
 const WebSocket = require('ws');
 const PORT = Number(process.env.E2E_PORT || 8879);
 const URL = `ws://127.0.0.1:${PORT}`;
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-full-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-full-'));
 const SHOTS = path.join(ROOT, 'test', 'screenshots');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -76,9 +76,9 @@ async function run(label, extraEnv, expectTitle, expectDetail) {
     const dir = path.join(TMP, label);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ deviceName: '测试控制端', serverUrl: URL }));
-    const env = { ...process.env, PPDESK_USER_DATA: dir, PPDESK_FAKE_SCREEN: '1', PPDESK_FAKE_INPUT: '1' };
+    const env = { ...process.env, STARRY_NIGHT_USER_DATA: dir, STARRY_NIGHT_FAKE_SCREEN: '1', STARRY_NIGHT_FAKE_INPUT: '1' };
     delete env.ELECTRON_RUN_AS_NODE;
-    delete env.PPDESK_SERVER;
+    delete env.STARRY_NIGHT_SERVER;
     const app = await electron.launch({ args: [ROOT], cwd: ROOT, env, timeout: 60000 });
     cleanups.push(() => app.close().catch(() => {}));
     const errors = [];

@@ -12,7 +12,7 @@ const FAKE_DISPLAY = Object.freeze({
   sourceId: 'fake',
 });
 
-// 假屏幕的当前尺寸（PPDESK_FAKE_RESOLUTION 的 mock 改分辨率时会改它，用来测试抓屏自动适配）
+// 假屏幕的当前尺寸（STARRY_NIGHT_FAKE_RESOLUTION 的 mock 改分辨率时会改它，用来测试抓屏自动适配）
 const fakeSize = { width: 1280, height: 720 };
 function setFakeSize(width, height) {
   fakeSize.width = width;
@@ -119,7 +119,7 @@ async function getDisplays() {
   try { switched = await require('./rdp').ensureDesktop(); } catch (_) { /* ignore */ }
   console.log('[displays] 没有可抓的屏幕，尝试把远程桌面会话切回本机显示器：', switched ? '已切换' : '未切换');
   if (!switched) {
-    // 若 Windows 服务模式（PPDeskService）正在运行，则返回基于服务抓屏的源（支持锁屏 / Winlogon 安全桌面）
+    // 若 Windows 服务模式（StarryNightService）正在运行，则返回基于服务抓屏的源（支持锁屏 / Winlogon 安全桌面）
     try {
       const sb = require('./service-bridge');
       if (await sb.isAvailable()) {

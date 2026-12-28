@@ -1,11 +1,11 @@
 /*
- * PP远程 PPDesk — 控制端会话窗口
+ * 繁星 Starry Night — 控制端会话窗口
  * 连接中 → 验证码 → 等待画面 → 远程画面（工具栏/输入转发/剪贴板/文件）→ 断开
  */
 (function () {
   'use strict';
 
-  var ED = window.ppdesk;
+  var ED = window.starryNight;
   var R = window.EDRtc;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -141,7 +141,7 @@
   }
 
   function updateTitle(prefix) {
-    var t = (prefix ? prefix + ' - ' : '') + peerLabel() + ' - PP远程';
+    var t = (prefix ? prefix + ' - ' : '') + peerLabel() + ' - 繁星';
     try { ED.setTitle(t); } catch (e) { /* ignore */ }
     document.title = t;
   }
@@ -162,11 +162,11 @@
   function reasonInfo(reason, extra) {
     var r = String(reason || '');
     var map = {
-      offline: ['对方设备不在线', '请确认对方已打开PP远程，并且设备 ID 输入正确。'],
+      offline: ['对方设备不在线', '请确认对方已打开繁星，并且设备 ID 输入正确。'],
       self: ['不能远程控制本机', '请输入远控伙伴的设备 ID。', 'noretry'],
       'rate-limited': ['连接请求过于频繁', '请稍等一分钟后再试。'],
       invalid: ['设备 ID 无效', '请检查伙伴的 9 位设备 ID。', 'noretry'],
-      disabled: ['对方未开启远程协助', '请让对方在「开始协助」页打开「允许他人远程协助」开关。'],
+      disabled: ['对方未开启星轨互联', '请让对方在「星桥连接」页打开「允许他人星轨互联」开关。'],
       rejected: ['对方拒绝了本次远程控制请求', '对方未在 30 秒内同意，或点击了拒绝。'],
       locked: ['验证失败次数过多', '为保障安全，请 10 分钟后再试。'],
       'too-many': ['验证码错误次数过多', '本次连接已结束，请向对方确认验证码后重新连接。'],
@@ -186,7 +186,7 @@
       kicked: ['本机已在其他地方登录', ''],
       'server-offline': ['未连接到服务器', '本机与信令服务器的连接已断开，请检查网络或服务器地址。'],
       insecure: ['连接存在安全风险，已中止', '对方的身份或加密指纹校验失败，可能有人在中间拦截或篡改连接。\n请确认网络和信令服务器可信后再试。'],
-      'host-disabled': ['对方已关闭远程协助', '对方关闭了「允许他人远程协助」，本次远程控制已结束。'],
+      'host-disabled': ['对方已关闭星轨互联', '对方关闭了「允许他人星轨互联」，本次远程控制已结束。'],
       'too-many-sessions': ['同时控制的设备过多', '请先断开一些正在进行的远程控制后再试。'],
       'relay-full': ['免费服务器使用人数已满', '双方网络无法直接连通，需要经服务器中转，而官方免费服务器的中转名额已满，请稍后再试。\n也可以自己搭建服务器（免费开源，一条命令部署），搭好后在主界面「设置 → 信令服务器地址」里填入自己的地址。'],
       'server-full': ['免费服务器使用人数已满', '官方免费服务器同时使用的人数已达上限，请稍后再试。\n也可以自己搭建服务器（免费开源，一条命令部署），搭好后在主界面「设置 → 信令服务器地址」里填入自己的地址。'],
@@ -196,11 +196,11 @@
       closed: ['对方已结束远程控制', '']
     };
     if (r === 'capture-failed-rdp') {
-      map[r] = ['对方电脑没有可显示的桌面', '对方电脑是通过远程桌面（RDP）登录的，远程桌面断开后 Windows 会停止输出画面。\n请对方重新打开远程桌面；以后断开时，改用 PP远程 托盘菜单里的「断开远程桌面（保持可被远控）」。'];
+      map[r] = ['对方电脑没有可显示的桌面', '对方电脑是通过远程桌面（RDP）登录的，远程桌面断开后 Windows 会停止输出画面。\n请对方重新打开远程桌面；以后断开时，改用 繁星 托盘菜单里的「断开远程桌面（保持可被远控）」。'];
     } else if (r === 'capture-failed' && st.hostPlatform === 'win') {
-      map[r] = ['对方电脑无法共享屏幕', '对方电脑可能处于锁屏、息屏、合盖、UAC 安全桌面，或视频采集源被占用。\n当前普通用户权限下无法抓取锁屏或安全桌面画面，请对方解锁亮屏后重试。\n如果是通过远程桌面（RDP）登录，断开时请改用 PP远程 托盘菜单里的「断开远程桌面（保持可被远控）」。'];
+      map[r] = ['对方电脑无法共享屏幕', '对方电脑可能处于锁屏、息屏、合盖、UAC 安全桌面，或视频采集源被占用。\n当前普通用户权限下无法抓取锁屏或安全桌面画面，请对方解锁亮屏后重试。\n如果是通过远程桌面（RDP）登录，断开时请改用 繁星 托盘菜单里的「断开远程桌面（保持可被远控）」。'];
     } else if (r === 'capture-failed' && st.hostPlatform === 'mac') {
-      map[r] = ['对方无法共享屏幕', '对方 Mac 尚未给 PP远程 授予「屏幕录制」权限。'];
+      map[r] = ['对方无法共享屏幕', '对方 Mac 尚未给 繁星 授予「屏幕录制」权限。'];
     }
     var hit = map[r];
     if (!hit) {
@@ -424,7 +424,7 @@
 
   // ================================================================ WebRTC
 
-  // 连接排障日志（写进 logs/ppdesk.log）：关键时间点相对收到 offer 的时间，候选只记类型和网段
+  // 连接排障日志（写进 logs/starry-night.log）：关键时间点相对收到 offer 的时间，候选只记类型和网段
   var iceDiag = { t0: 0, key: '', firstFrame: false, lanHintShown: false };
   function vlog() {
     var args = Array.prototype.slice.call(arguments);
@@ -654,7 +654,7 @@
     };
   }
 
-  /** 每 10 秒记一行：接收/解码帧率、码率、分辨率、卡顿、丢包、对方光标更新频率（写进 logs/ppdesk.log） */
+  /** 每 10 秒记一行：接收/解码帧率、码率、分辨率、卡顿、丢包、对方光标更新频率（写进 logs/starry-night.log） */
   function videoLogTick(baseline) {
     var pc = st.pc;
     if (!pc) return;

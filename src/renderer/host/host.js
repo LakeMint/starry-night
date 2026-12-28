@@ -1,12 +1,12 @@
 /*
- * PP远程 PPDesk — 被控端会话（隐藏窗口）
+ * 繁星 Starry Night — 被控端会话（隐藏窗口）
  * 职责：抓屏 → RTCPeerConnection（视频轨 + ctrl/file 通道）→ 把控制端输入交给注入子进程（直连 MessagePort）或主进程注入，
  * 处理画质、显示器切换、剪贴板双向同步、文件接收、心跳。
  */
 (function () {
   'use strict';
 
-  var ED = window.ppdesk;
+  var ED = window.starryNight;
   var R = window.EDRtc;
 
   var INPUT_TYPES = { mm: 1, md: 1, mu: 1, wh: 1, kd: 1, ku: 1, combo: 1, 'release-all': 1 };
@@ -104,7 +104,7 @@
 
   // ---------------------------------------------------------------- 抓屏
 
-  /** PPDESK_FAKE_SCREEN：用 canvas 画动画（时间戳 + 移动方块），captureStream(30) */
+  /** STARRY_NIGHT_FAKE_SCREEN：用 canvas 画动画（时间戳 + 移动方块），captureStream(30) */
   function createFakeStream(display) {
     var canvas = document.getElementById('fake-canvas') || document.createElement('canvas');
     var w = (display && display.width) || 1280;
@@ -142,7 +142,7 @@
       ctx.fillText(new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '.' + String(Date.now() % 1000).padStart(3, '0'), 40, 40);
       ctx.font = Math.round(h / 28) + 'px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.fillText('PP远程 · 测试画面 · ' + name + ' · ' + w + '×' + h, 40, 40 + h / 10);
+      ctx.fillText('繁星 · 测试画面 · ' + name + ' · ' + w + '×' + h, 40, 40 + h / 10);
       // 四角标记
       ctx.fillStyle = '#ffcc00';
       var m = 12;
@@ -172,7 +172,7 @@
   }
 
   /**
-   * PPDESK_FAKE_SCREEN_MODE=desktop / desktop-cursor：模拟真实桌面——静止背景 + 一个可拖动的窗口（标题栏可拖，
+   * STARRY_NIGHT_FAKE_SCREEN_MODE=desktop / desktop-cursor：模拟真实桌面——静止背景 + 一个可拖动的窗口（标题栏可拖，
    * 打字会出现在窗口里），只有内容变化时才重画（像真实抓屏一样，画面不变就不出新帧）。
    * desktop-cursor 把光标画进画面；desktop 不画（模拟抓屏不含光标的情况）。
    */
@@ -203,7 +203,7 @@
       ctx.fillStyle = '#fff';
       ctx.font = '16px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textBaseline = 'middle';
-      ctx.fillText('PP远程 · 测试窗口（拖动标题栏）', win.x + 12, win.y + 16);
+      ctx.fillText('繁星 · 测试窗口（拖动标题栏）', win.x + 12, win.y + 16);
       ctx.fillStyle = '#1d3557';
       ctx.textBaseline = 'top';
       var lines = (text || '在这里打字…').match(/.{1,40}/g) || [''];
@@ -1401,7 +1401,7 @@
   }
 
   async function start() {
-    if (!ED) { log('缺少 window.ppdesk'); return; }
+    if (!ED) { log('缺少 window.starryNight'); return; }
     ED.onSignal(onSignal);
 
     var session = await ED.getSession();

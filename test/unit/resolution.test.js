@@ -91,7 +91,7 @@ test('Electron 显示器对应 Windows 设备：按物理位置，其次主显�
 });
 
 function tmpFile() {
-  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-res-')), Res.RESTORE_FILE);
+  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-res-')), Res.RESTORE_FILE);
 }
 
 test('恢复文件：写入 / 读取 / 删除，最后一项删除后文件消失；损坏的文件当作空', () => {

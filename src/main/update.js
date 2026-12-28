@@ -3,16 +3,16 @@
 //
 // - 只发一个普通 GET（不带 Cookie、设备 ID、版本号、查询参数），不上报任何信息
 // - 启动 15 秒后查一次，之后每 12 小时一次；设置里可关掉自动检查，菜单「检查更新」随时手动查
-// - 地址可用环境变量 PPDESK_UPDATE_URL 覆盖（本地测试：python3 -m http.server + 本地 JSON）
+// - 地址可用环境变量 STARRY_NIGHT_UPDATE_URL 覆盖（本地测试：python3 -m http.server + 本地 JSON）
 // - 下载 / 介绍页链接只放行 https 的官网与代码托管站点，其它一律改开默认介绍页
 //
 // latest.json：
-// { slug:'ppdesk', name, version, date, notes:{zh:[],en:[],ja:[]}, page:{zh,en,ja},
+// { slug:'starry-night', name, version, date, notes:{zh:[],en:[],ja:[]}, page:{zh,en,ja},
 //   downloads:{'mac-arm64','mac-x64','win-x64'}, parts:{ rs:{ version, downloads:{…} } } }
-// Electron 版用顶层的 version / downloads；Rust 版用 parts.rs（见 feat/rust 分支 desktop/crates/ppdesk-core/src/update.rs）
+// Electron 版用顶层的 version / downloads；Rust 版用 parts.rs（见 feat/rust 分支 desktop/crates/starry-night-core/src/update.rs）
 
-const DEFAULT_URL = 'https://prompt2app.dev/apps/ppdesk/latest.json';
-const DEFAULT_PAGE = 'https://prompt2app.dev/apps/ppdesk/';
+const DEFAULT_URL = '';
+const DEFAULT_PAGE = 'https://github.com/LakeMint/starry-night';
 const FIRST_DELAY_MS = 15e3;
 const INTERVAL_MS = 12 * 3600e3;
 const TIMEOUT_MS = 15e3;
@@ -95,7 +95,7 @@ function pickNotes(notes, lang) {
  */
 function evaluate(doc, opts) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return null;
-  if (doc.slug !== undefined && doc.slug !== 'ppdesk') return null;
+  if (doc.slug !== undefined && doc.slug !== 'starry-night') return null;
   const lang = LANGS.includes(opts.lang) ? opts.lang : 'zh';
   let src = doc;
   if (opts.edition === 'rs') {
@@ -188,7 +188,7 @@ async function fetchJsonWith(fetchImpl, url) {
       redirect: 'follow',
       cache: 'no-store',
       credentials: 'omit',
-      headers: { Accept: 'application/json', 'User-Agent': 'ppdesk-update-check' },
+      headers: { Accept: 'application/json', 'User-Agent': 'starry-night-update-check' },
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();

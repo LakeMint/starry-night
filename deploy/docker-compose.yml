@@ -1,4 +1,4 @@
-# PP远程 PPDesk 服务端一键部署：信令(signal) + 自动 HTTPS 反代(caddy, wss) + TURN 中转(coturn)
+# 繁星 Starry Night 服务端一键部署：信令(signal) + 自动 HTTPS 反代(caddy, wss) + TURN 中转(coturn)
 # 用法：cp .env.example .env && 编辑 .env && docker compose up -d
 # 详见 deploy/README.md
 
@@ -7,7 +7,7 @@ name: ppdesk
 services:
   signal:
     build: ../server
-    image: ppdesk-server:local
+    image: starry-night-server:local
     restart: always
     environment:
       PORT: "7788"

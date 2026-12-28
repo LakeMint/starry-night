@@ -1,14 +1,14 @@
 // 核心不变量测试：被控端主进程 UI 线程被阻塞期间，控制端的输入仍然被注入。
 //
-// 背景（docs/field-notes.md「被控端远程点最小化后卡死」）：远程点到 PP远程 自己窗口的标题栏按钮时，
+// 背景（docs/field-notes.md「被控端远程点最小化后卡死」）：远程点到 繁星 自己窗口的标题栏按钮时，
 // Windows 让主进程 UI 线程停在模态跟踪循环里等鼠标抬起；注入如果在主进程做，「抬起」就永远注入不了。
 // 本测试在 mac 上用 busy-wait 模拟「主进程 UI 线程卡住 N 秒」，期间从控制端移动鼠标、点击、按键，
-// 检查被控端 input-log.jsonl（PPDESK_FAKE_INPUT）里有时间戳落在阻塞区间内的事件，且来自注入子进程（via:'utility'）。
+// 检查被控端 input-log.jsonl（STARRY_NIGHT_FAKE_INPUT）里有时间戳落在阻塞区间内的事件，且来自注入子进程（via:'utility'）。
 //
 // 运行：
-//   node test/e2e/input-block.mjs            # 子进程通路（自动设 PPDESK_INPUT_UTILITY=1），期望阻塞期间照常注入；
+//   node test/e2e/input-block.mjs            # 子进程通路（自动设 STARRY_NIGHT_INPUT_UTILITY=1），期望阻塞期间照常注入；
 //                                            # 再杀掉子进程：本会话回退主进程注入，下次会话重启子进程
-//   node test/e2e/input-block.mjs --control  # 对照：PPDESK_INPUT_UTILITY=0（主进程注入），期望阻塞期间一条都注入不了
+//   node test/e2e/input-block.mjs --control  # 对照：STARRY_NIGHT_INPUT_UTILITY=0（主进程注入），期望阻塞期间一条都注入不了
 // 端口：E2E_PORT（默认 8879）。
 import { _electron as electron } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -21,7 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const PORT = Number(process.env.E2E_PORT || 8879);
 const CONTROL = process.argv.includes('--control');
 const BLOCK_MS = Number(process.env.BLOCK_MS || 3000);
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-block-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-block-'));
 const DIR_A = path.join(TMP, 'userA');
 const DIR_B = path.join(TMP, 'userB');
 const cleanups = [];
@@ -62,7 +62,7 @@ async function startServer() {
 }
 
 async function launch(userData, extraEnv) {
-  const env = { ...process.env, PPDESK_SERVER: `ws://127.0.0.1:${PORT}`, PPDESK_USER_DATA: userData, ...extraEnv };
+  const env = { ...process.env, STARRY_NIGHT_SERVER: `ws://127.0.0.1:${PORT}`, STARRY_NIGHT_USER_DATA: userData, ...extraEnv };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ args: [ROOT], cwd: ROOT, env, timeout: 60000 });
   cleanups.push(() => app.close().catch(() => {}));
@@ -84,9 +84,9 @@ const selfId = async (page) => {
 async function main() {
   await startServer();
   const A = await launch(DIR_A, {
-    PPDESK_FAKE_SCREEN: '1',
-    PPDESK_FAKE_INPUT: '1',
-    PPDESK_INPUT_UTILITY: CONTROL ? '0' : '1',
+    STARRY_NIGHT_FAKE_SCREEN: '1',
+    STARRY_NIGHT_FAKE_INPUT: '1',
+    STARRY_NIGHT_INPUT_UTILITY: CONTROL ? '0' : '1',
   });
   const B = await launch(DIR_B, {});
   const idA = await waitFor(() => selfId(A.main), 'A 设备 ID', 20000);
@@ -111,7 +111,7 @@ async function main() {
     return { viewer: v, hostPage: hp };
   }
   const { viewer, hostPage } = await connect(code);
-  const via = await hostPage.evaluate(() => window.ppdesk.inputVia());
+  const via = await hostPage.evaluate(() => window.starryNight.inputVia());
   log(`被控端输入通路：${via}（${CONTROL ? '对照组：主进程注入' : '子进程注入'}）`);
 
   const box = await viewer.locator('#video').boundingBox();
@@ -173,9 +173,9 @@ async function main() {
     log('通过：主进程 UI 线程卡住期间，移动、按下、抬起、按键都由注入子进程照常注入');
 
     // ---- 子进程崩溃：本会话自动回退到主进程注入；下次会话重新启动子进程 ----
-    const logFile = path.join(DIR_A, 'logs', 'ppdesk.log');
+    const logFile = path.join(DIR_A, 'logs', 'starry-night.log');
     const readyPids = () => Array.from(fs.readFileSync(logFile, 'utf8').matchAll(/\[input-utility\] 已就绪 pid=(\d+)/g), (m) => Number(m[1]));
-    const pid1 = (await waitFor(() => readyPids().pop(), 'ppdesk.log 里有注入子进程 pid'));
+    const pid1 = (await waitFor(() => readyPids().pop(), 'starry-night.log 里有注入子进程 pid'));
     // 崩溃前按住 Shift 和左键（只记在子进程里）：崩溃后应由主进程按子进程同步来的按下状态补抬起
     const n0 = readInputLog().length;
     await viewer.mouse.move(...at(0.6, 0.6));
@@ -189,7 +189,7 @@ async function main() {
     const n0k = readInputLog().length;
     log(`按住 Shift 和左键时杀掉注入子进程 pid=${pid1}（模拟崩溃）`);
     process.kill(pid1, 'SIGKILL');
-    await waitFor(async () => (await hostPage.evaluate(() => window.ppdesk.inputVia())) === 'main', '崩溃后 host 页面改走主进程注入', 5000);
+    await waitFor(async () => (await hostPage.evaluate(() => window.starryNight.inputVia())) === 'main', '崩溃后 host 页面改走主进程注入', 5000);
     const orphan = await waitFor(() => readInputLog().slice(n0k).find((e) => e.t === 'release-all' && e.why === 'utility-exit'), '崩溃后主进程补抬起仍按着的键', 5000);
     if ('via' in orphan || JSON.stringify(orphan.buttons) !== '[0]' || !orphan.keys.includes('LeftShift')) {
       throw new Error('崩溃后补抬起不对：' + JSON.stringify(orphan));
@@ -203,12 +203,12 @@ async function main() {
     if ('via' in fb) throw new Error('崩溃后应由主进程注入：' + JSON.stringify(fb));
     log('崩溃后本会话已回退到主进程注入');
 
-    await hostPage.evaluate(() => window.ppdesk.close('test-crash'));
+    await hostPage.evaluate(() => window.starryNight.close('test-crash'));
     await waitFor(() => !A.app.windows().some((p) => !p.isClosed() && p.url().includes('/renderer/host/')), 'A 的 host 窗口关闭', 10000);
     const code2 = JSON.parse(fs.readFileSync(path.join(DIR_A, 'config.json'), 'utf8')).tempCode;
     const s2 = await connect(code2);
     const via2 = await waitFor(async () => {
-      const v = await s2.hostPage.evaluate(() => window.ppdesk.inputVia());
+      const v = await s2.hostPage.evaluate(() => window.starryNight.inputVia());
       return v === 'utility' ? v : null;
     }, '下次会话重新用注入子进程', 10000);
     const pid2 = readyPids().pop();

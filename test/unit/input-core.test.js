@@ -56,7 +56,7 @@ test('cursorOnRect：光标换成显示器上的 0..1 坐标，出界为 null', 
 });
 
 function tmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-input-core-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-input-core-'));
 }
 function readLog(dir) {
   const f = path.join(dir, 'input-log.jsonl');

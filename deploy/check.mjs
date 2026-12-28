@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PP远程 PPDesk 部署自检：信令 wss + TURN（UDP/TCP/TLS 连通性、STUN 映射地址、用临时凭证真实申请中转）
+// 繁星 Starry Night 部署自检：信令 wss + TURN（UDP/TCP/TLS 连通性、STUN 映射地址、用临时凭证真实申请中转）
 // 用法：node deploy/check.mjs wss://ppdesk.example.com
 // 需要 Node 22+（自带 WebSocket），不依赖任何 npm 包。
 // 注意：自检会向信令服务器注册一个临时设备 ID 来拿 TURN 临时凭证（长期不上线会被自动清理）。
@@ -237,7 +237,7 @@ function checkTls(e) {
 const target = process.argv[2];
 if (!target || !/^wss?:\/\//i.test(target)) usage();
 const u = new URL(target);
-console.log(`PP远程部署自检：${target}\n`);
+console.log(`繁星部署自检：${target}\n`);
 if (u.protocol !== 'wss:') console.log('  ! 使用的是 ws:// 明文连接，公网部署建议 wss://\n');
 
 await checkHealth(u);

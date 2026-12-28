@@ -25,7 +25,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.SHOT_PORT || 8878);
 const SERVER_URL = `ws://127.0.0.1:${PORT}`;
 const OUT = path.join(ROOT, 'docs', 'screenshots');
-const TMP = process.env.SHOT_OPT_ONLY ? '' : fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-shots-'));
+const TMP = process.env.SHOT_OPT_ONLY ? '' : fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-shots-'));
 const DIR_A = path.join(TMP, 'userA');
 const DIR_B = path.join(TMP, 'userB');
 // 文件传输列表会显示对方保存的完整路径：用一个短的、不含用户名、以 Downloads 结尾的目录
@@ -189,11 +189,11 @@ function watchPage(tag, page) {
 
 async function launch(tag, dir, name, extraEnv, initScript) {
   fs.mkdirSync(dir, { recursive: true });
-  // 设备名、信令地址写进配置（不用环境变量 PPDESK_SERVER，界面上就不会出现「由环境变量锁定」）
+  // 设备名、信令地址写进配置（不用环境变量 STARRY_NIGHT_SERVER，界面上就不会出现「由环境变量锁定」）
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ deviceName: name, serverUrl: SERVER_URL }));
-  const env = { ...process.env, PPDESK_USER_DATA: dir, ...extraEnv };
+  const env = { ...process.env, STARRY_NIGHT_USER_DATA: dir, ...extraEnv };
   delete env.ELECTRON_RUN_AS_NODE;
-  delete env.PPDESK_SERVER;
+  delete env.STARRY_NIGHT_SERVER;
   const app = await electron.launch({ args: [ROOT], cwd: ROOT, env, timeout: 60000 });
   cleanups.push(() => app.close().catch(() => {}));
   if (initScript) await app.context().addInitScript(initScript);
@@ -290,9 +290,9 @@ async function main() {
   fs.mkdirSync(DIR_A, { recursive: true });
   fs.writeFileSync(path.join(DIR_A, 'fake-resolution.json'), JSON.stringify({ w: 1920, h: 1080 }));
   const A = await launch('A', DIR_A, NAME_A, {
-    PPDESK_FAKE_SCREEN: '1', PPDESK_FAKE_SCREEN_MODE: 'desktop-cursor', PPDESK_FAKE_INPUT: '1', PPDESK_FAKE_RESOLUTION: '1', PPDESK_DOWNLOAD_DIR: DL_A,
+    STARRY_NIGHT_FAKE_SCREEN: '1', STARRY_NIGHT_FAKE_SCREEN_MODE: 'desktop-cursor', STARRY_NIGHT_FAKE_INPUT: '1', STARRY_NIGHT_FAKE_RESOLUTION: '1', STARRY_NIGHT_DOWNLOAD_DIR: DL_A,
   }, SCENE_PATCH);
-  const B = await launch('B', DIR_B, NAME_B, { PPDESK_FAKE_SCREEN: '1', PPDESK_FAKE_INPUT: '1', PPDESK_DOWNLOAD_DIR: DL_B });
+  const B = await launch('B', DIR_B, NAME_B, { STARRY_NIGHT_FAKE_SCREEN: '1', STARRY_NIGHT_FAKE_INPUT: '1', STARRY_NIGHT_DOWNLOAD_DIR: DL_B });
 
   const readId = (inst) => waitFor(async () => {
     const d = ((await inst.main.textContent('#self-id')) || '').replace(/\s/g, '');
@@ -301,7 +301,7 @@ async function main() {
   const idA = await readId(A);
   await readId(B);
 
-  // 两边都打开「允许他人远程协助」
+  // 两边都打开「允许他人星轨互联」
   for (const inst of [A, B]) {
     await inst.main.click('.allow-switch .switch');
     await waitFor(() => inst.main.isChecked('#sw-allow'), inst.tag + ' 开关打开');

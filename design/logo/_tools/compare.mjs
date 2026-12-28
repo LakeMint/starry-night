@@ -76,7 +76,7 @@ const rows = TOP.map((t, i) => `
   </tr>`).join('');
 
 const compareHtml = `<html><head><style>${css}</style></head><body>
-  <div style="padding:18px 20px 6px;font-size:18px;font-weight:700">PP远程 / PPDesk 图标 · 评审前 4 稿对比 <span style="font-size:12px;font-weight:400;color:#888;margin-left:8px">3 位评审合计分（满分 120），已按评审意见小幅修正</span></div>
+  <div style="padding:18px 20px 6px;font-size:18px;font-weight:700">繁星 / Starry Night 图标 · 评审前 4 稿对比 <span style="font-size:12px;font-weight:400;color:#888;margin-left:8px">3 位评审合计分（满分 120），已按评审意见小幅修正</span></div>
   <table>
     <tr><th>编号 / 理念</th><th>大图</th><th>macOS Dock 深色（64 / 32 / 16 / 16 像素放大）</th><th>macOS Dock 浅色（64 / 32 / 16）</th><th>Windows 任务栏 32px</th><th>托盘单色 16 / 32</th></tr>
     ${rows}
@@ -88,7 +88,7 @@ const allHtml = `<html><head><style>${css}
   .it small{font-weight:400;color:#888;margin-left:6px}
   .rank{color:#7a4dff}
 </style></head><body>
-  <div style="padding:18px 24px 0;font-size:18px;font-weight:700">PP远程 / PPDesk 图标 · 全部 ${ALL.length} 稿（按评审合计分排序）</div>
+  <div style="padding:18px 24px 0;font-size:18px;font-weight:700">繁星 / Starry Night 图标 · 全部 ${ALL.length} 稿（按评审合计分排序）</div>
   <div class="grid">${ALL.map(([d, s], i) => `<div class="it">${img(icon(d), 256)}<div><span class="rank">#${i + 1}</span> ${d}<small>${s} 分</small></div></div>`).join('')}</div>
 </body></html>`;
 

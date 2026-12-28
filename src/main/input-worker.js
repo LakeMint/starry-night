@@ -1,7 +1,7 @@
 'use strict';
 // 输入注入子进程（Electron utilityProcess，独立的 Node 进程，由 input-utility.js 启动）。
 //
-// 为什么要单独一个进程：被控端远程点到 PP远程 自己窗口的标题栏按钮（最小化/最大化/关闭）、拖标题栏或边框时，
+// 为什么要单独一个进程：被控端远程点到 繁星 自己窗口的标题栏按钮（最小化/最大化/关闭）、拖标题栏或边框时，
 // Windows 的 DefWindowProc 会在主进程 UI 线程里进入模态跟踪循环，一直等到鼠标抬起；这期间主进程的 JS / IPC 都停了。
 // 如果注入在主进程里做，「抬起」永远注入不了，整个被控端自己把自己锁死。
 // 放到这里后，host 页面经 MessagePort 直接把输入发过来，不经主进程 UI 线程，「抬起」照常注入，模态循环随即结束。
@@ -17,7 +17,7 @@ const cursorShape = require('./cursor-shape');
 
 const parent = process.parentPort;
 
-// 日志交给主进程写进 ppdesk.log（stdout/stderr 也接到主进程，崩溃时的输出不会丢）
+// 日志交给主进程写进 starry-night.log（stdout/stderr 也接到主进程，崩溃时的输出不会丢）
 for (const [name, level] of [['log', 'log'], ['info', 'log'], ['warn', 'warn'], ['error', 'error']]) {
   console[name] = (...args) => {
     try { parent.postMessage({ type: 'log', level, msg: util.format(...args) }); } catch (_) { /* ignore */ }

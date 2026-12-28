@@ -1,4 +1,4 @@
-# PP远程 PPDesk
+# 繁星 Starry Night
 
 仓库地址：<https://github.com/prompt2app/ppdesk> · 许可证：[AGPL-3.0](LICENSE)
 
@@ -22,7 +22,7 @@
 <td width="50%"><img src="docs/screenshots/auth.png" alt="输入验证码" width="100%"></td>
 </tr>
 <tr>
-<td><b>主界面</b>：「本设备」显示本机 ID 和临时验证码，打开「允许他人远程协助」后伙伴就能连进来；下方输入伙伴的设备 ID 发起连接，最近连接过的设备点一下就能再连</td>
+<td><b>主界面</b>：「本设备」显示本机 ID 和临时验证码，打开「允许他人星轨互联」后伙伴就能连进来；下方输入伙伴的设备 ID 发起连接，最近连接过的设备点一下就能再连</td>
 <td><b>输入验证码</b>：连接时输入对方告诉你的验证码（临时验证码不区分大小写），也可以输入对方设置的固定密码</td>
 </tr>
 <tr>
@@ -69,7 +69,7 @@
 |---|---|
 | 设备 ID | 9 位数字，首次连上服务器时分配，设备密钥保存在本机，之后 ID 不变 |
 | 验证方式 | 仅临时验证码 / 仅固定密码 / 两者都可；临时验证码 8 位，可设为每次远控结束后自动刷新 |
-| 安全 | 同一次连接最多试 5 次；同一设备 10 分钟内错 10 次锁 10 分钟；不论来自哪个设备，10 分钟内累计错 20 次暂停接受连接 10 分钟；固定密码区分大小写；可开启「需要本机确认」（30 秒不处理自动拒绝）；关闭「允许他人远程协助」立即断开所有被控会话 |
+| 安全 | 同一次连接最多试 5 次；同一设备 10 分钟内错 10 次锁 10 分钟；不论来自哪个设备，10 分钟内累计错 20 次暂停接受连接 10 分钟；固定密码区分大小写；可开启「需要本机确认」（30 秒不处理自动拒绝）；关闭「允许他人星轨互联」立即断开所有被控会话 |
 | 远程控制 | 鼠标（移动/按键/滚轮）、键盘（含 ⌘/Ctrl 跨平台互换）、Ctrl+Alt+Del、Win/Cmd 等快捷键菜单 |
 | 画面 | 多显示器切换、流畅/均衡/高清三档画质、修改对方屏幕分辨率（含「匹配本地窗口」，断开后自动恢复）与传输清晰度（自动/原画/1080p/720p）、适应窗口/原始大小、全屏，实时显示延迟、码率、分辨率、帧率、连接类型（直连 / 中转 UDP·TCP·TLS）；弱网时被控端自动降码率、网络恢复后回升 |
 | 剪贴板 | 双向文本同步（可关闭） |
@@ -77,7 +77,7 @@
 | 被控端提示 | 屏幕顶部悬浮条显示谁在控制、时长，可随时断开；平时缩成半透明小标签「● 00:12:34」（点击穿透、不挡操作，默认在顶部偏右），鼠标停留约 0.6 秒展开；拖动后记住位置；可隐藏（或在设置里关闭「被远程控制时显示顶部提示条」），有人连进来时仍完整显示 3 秒，之后托盘 / 菜单栏图标显示「远控中」并弹系统通知，菜单里可重新显示或断开所有远控；对方正在操作时不能替本机用户隐藏 |
 | 设备管理 | 最近连接、全部设备、收藏、备注、在线状态 |
 | 新版本提醒 | 启动 15 秒后和每隔 12 小时读取官网的 `latest.json`（普通 GET，不带设备 ID 等任何信息），有新版本时在主界面顶部提示版本号和要点，可「下载更新」（按本机系统和芯片给安装包，没有就打开介绍页）、看「更新内容」或「跳过此版本」；菜单「检查更新」随时手动查，设置里可关掉自动检查。只提醒，不自动下载安装 |
-| 托盘 | 关闭主窗口时隐藏到托盘或菜单栏，可在菜单里复制 ID、开关远程协助；被远程控制时图标带圆点、提示谁在控制 |
+| 托盘 | 关闭主窗口时隐藏到托盘或菜单栏，可在菜单里复制 ID、开关星轨互联；被远程控制时图标带圆点、提示谁在控制 |
 
 ## 架构
 
@@ -95,7 +95,7 @@
 ```
 
 - 信令连接在**主进程**，主进程是消息路由中心；WebRTC 只在渲染进程里跑
-- 渲染进程都开了 `contextIsolation`、`sandbox`、CSP，只能通过 preload 暴露的 `window.ppdesk` 访问能力
+- 渲染进程都开了 `contextIsolation`、`sandbox`、CSP，只能通过 preload 暴露的 `window.starryNight` 访问能力
 - 协议细节见 [SPEC.md](SPEC.md)
 
 ```
@@ -116,32 +116,32 @@ npm install                       # 国内网络慢可加 ELECTRON_MIRROR=https:
 npm install --prefix server
 
 npm run server                    # 终端 1：信令服务器，默认 ws://0.0.0.0:7788
-PPDESK_SERVER=ws://127.0.0.1:7788 npm start   # 终端 2：客户端连本地信令（不设则连官方服务器 wss://desk.prompt2app.dev）
+STARRY_NIGHT_SERVER=ws://127.0.0.1:7788 npm start   # 终端 2：客户端连本地信令（不设则连官方服务器 wss://desk.prompt2app.dev）
 ```
 
 同一台电脑上跑两个客户端互相测试：
 
 ```bash
-PPDESK_USER_DATA=/tmp/ed-a PPDESK_FAKE_SCREEN=1 PPDESK_FAKE_INPUT=1 npx electron .
-PPDESK_USER_DATA=/tmp/ed-b npx electron .
+STARRY_NIGHT_USER_DATA=/tmp/ed-a STARRY_NIGHT_FAKE_SCREEN=1 STARRY_NIGHT_FAKE_INPUT=1 npx electron .
+STARRY_NIGHT_USER_DATA=/tmp/ed-b npx electron .
 ```
 
 客户端环境变量：
 
 | 变量 | 作用 |
 |---|---|
-| `PPDESK_SERVER` | 信令地址（优先于设置里的地址） |
-| `PPDESK_USER_DATA` | 指定数据目录，设置后不做单实例限制 |
-| `PPDESK_FAKE_SCREEN=1` | 不抓屏，改发 1280x720 的测试动画 |
-| `PPDESK_FAKE_SCREEN_MODE` | 假屏幕内容：`anim`（默认动画）/ `desktop`（静止桌面，只在操作时变化，光标不进画面）/ `desktop-cursor`（光标画进画面） |
-| `PPDESK_FAKE_INPUT=1` | 不注入键鼠，改写到 `<数据目录>/input-log.jsonl` |
-| `PPDESK_AUTO_ACCEPT=1` | 开启「需要本机确认」时自动同意（测试用） |
-| `PPDESK_SHOW_HOST=1` | 显示被控端的 host 窗口（调试） |
-| `PPDESK_DOWNLOAD_DIR` | 接收文件的保存目录（默认系统「下载」目录） |
-| `PPDESK_UPDATE_URL` | 新版本信息地址（默认 `https://prompt2app.dev/apps/ppdesk/latest.json`），本地测试新版本提醒用，例如 `python3 -m http.server` 提供的 `http://127.0.0.1:8000/latest.json`。安装包里也有效；提醒里的下载 / 介绍页链接仍只放行 https 的 prompt2app.dev、github.com、gitee.com |
-| `PPDESK_INPUT_UTILITY` | 输入注入放到独立子进程（utilityProcess）：`1` 强制启用、`0` 强制关闭；不设时 Windows 启用、mac 关闭。安装包里也有效 |
+| `STARRY_NIGHT_SERVER` | 信令地址（优先于设置里的地址） |
+| `STARRY_NIGHT_USER_DATA` | 指定数据目录，设置后不做单实例限制 |
+| `STARRY_NIGHT_FAKE_SCREEN=1` | 不抓屏，改发 1280x720 的测试动画 |
+| `STARRY_NIGHT_FAKE_SCREEN_MODE` | 假屏幕内容：`anim`（默认动画）/ `desktop`（静止桌面，只在操作时变化，光标不进画面）/ `desktop-cursor`（光标画进画面） |
+| `STARRY_NIGHT_FAKE_INPUT=1` | 不注入键鼠，改写到 `<数据目录>/input-log.jsonl` |
+| `STARRY_NIGHT_AUTO_ACCEPT=1` | 开启「需要本机确认」时自动同意（测试用） |
+| `STARRY_NIGHT_SHOW_HOST=1` | 显示被控端的 host 窗口（调试） |
+| `STARRY_NIGHT_DOWNLOAD_DIR` | 接收文件的保存目录（默认系统「下载」目录） |
+| `STARRY_NIGHT_UPDATE_URL` | 新版本信息地址（默认 `https://prompt2app.dev/apps/ppdesk/latest.json`），本地测试新版本提醒用，例如 `python3 -m http.server` 提供的 `http://127.0.0.1:8000/latest.json`。安装包里也有效；提醒里的下载 / 介绍页链接仍只放行 https 的 prompt2app.dev、github.com、gitee.com |
+| `STARRY_NIGHT_INPUT_UTILITY` | 输入注入放到独立子进程（utilityProcess）：`1` 强制启用、`0` 强制关闭；不设时 Windows 启用、mac 关闭。安装包里也有效 |
 
-`FAKE_*`、`AUTO_ACCEPT`、`SHOW_HOST`、`DOWNLOAD_DIR` 这几个测试开关只在开发运行（`npm start` / `npx electron .`）时生效，打包后的安装包会忽略。`PPDESK_SERVER` 在安装包里仍然有效，主界面「本机」页和设置里会标明「由环境变量锁定」。
+`FAKE_*`、`AUTO_ACCEPT`、`SHOW_HOST`、`DOWNLOAD_DIR` 这几个测试开关只在开发运行（`npm start` / `npx electron .`）时生效，打包后的安装包会忽略。`STARRY_NIGHT_SERVER` 在安装包里仍然有效，主界面「本机」页和设置里会标明「由环境变量锁定」。
 
 ## 部署信令服务器
 
@@ -180,11 +180,11 @@ curl -fsSL https://raw.githubusercontent.com/prompt2app/ppdesk/main/deploy/insta
 
 ```bash
 cd server
-docker build -t ppdesk-server .
-docker run -d --name ppdesk-server --restart=always \
-  -p 7788:7788 -v ppdesk-data:/data \
+docker build -t starry-night-server .
+docker run -d --name starry-night-server --restart=always \
+  -p 7788:7788 -v starry-night-data:/data \
   -e TURN_HOST=your.domain -e TURN_SECRET=与coturn相同的密钥 \
-  ppdesk-server
+  starry-night-server
 ```
 
 ### 云服务器直接跑
@@ -226,19 +226,19 @@ location / {
 
 ## macOS 权限
 
-被控端（开启「允许他人远程协助」的那台 Mac）需要两项权限，主界面会出现提示条，点按钮直接打开对应的系统设置：
+被控端（开启「允许他人星轨互联」的那台 Mac）需要两项权限，主界面会出现提示条，点按钮直接打开对应的系统设置：
 
 1. **屏幕录制**（系统设置 → 隐私与安全性 → 屏幕录制）：没有它伙伴只能看到桌面背景或黑屏。授权后通常需要重启应用。
 2. **辅助功能**（系统设置 → 隐私与安全性 → 辅助功能）：没有它无法注入鼠标键盘，控制端会收到提示。
 
 只作为控制端使用时不需要任何权限。
 
-**升级或重新安装后**：未签名构建每次打包的签名都不同，系统里「屏幕录制」「辅助功能」的开关看起来还开着，实际已失效。请在这两个列表里选中「PP远程」点「−」删掉，再重新添加授权。
+**升级或重新安装后**：未签名构建每次打包的签名都不同，系统里「屏幕录制」「辅助功能」的开关看起来还开着，实际已失效。请在这两个列表里选中「繁星」点「−」删掉，再重新添加授权。
 
 ## Windows 注意事项
 
 - 系统限制程序模拟 Ctrl+Alt+Del，这个组合键会被忽略并提示。
-- 安装包按用户安装、以普通权限运行。被控端弹出 UAC 授权框（安全桌面）、锁屏，或前台是「以管理员身份运行」的程序（任务管理器、安装程序等）时，Windows 会静默丢弃模拟的键鼠输入，画面也可能暂停。会话建立时控制端会收到提示；需要操作这类窗口时，请让对方手动处理，或右键「以管理员身份运行」PP远程。
+- 安装包按用户安装、以普通权限运行。被控端弹出 UAC 授权框（安全桌面）、锁屏，或前台是「以管理员身份运行」的程序（任务管理器、安装程序等）时，Windows 会静默丢弃模拟的键鼠输入，画面也可能暂停。会话建立时控制端会收到提示；需要操作这类窗口时，请让对方手动处理，或右键「以管理员身份运行」繁星。
 - 控制端是 Windows 时，Win 键、Alt+Tab 会作用在本机；Alt+F4 会弹出「要断开远程控制吗」确认框。要发给对方，请用工具栏「快捷键」菜单。
 
 ## 测试
@@ -247,36 +247,36 @@ location / {
 npm test        # 单元测试（keymap、SPAKE2 认证与 DTLS 指纹绑定、SDP 严格检查与中间人篡改构造、临时码字符集、配置原子写、坐标换算、文件名清理）、连接类型判断、弱网自适应码率 + 服务端 51 条用例（含 TURN 临时凭证）
 npm run e2e     # 先跑 test:security，再端到端：信令服务器(8877，可用 E2E_PORT 换) + 两个 Electron 实例完整走一遍
 npm run test:security  # 真实 WebRTC 栈上实测 484 种 SDP 指纹篡改构造（中间人能否绕过 fmac 与 DTLS 证书核对），约 5 秒
-node test/latency/first-frame.mjs 8 anim   # 首帧耗时（提交验证码 → 首帧 / connected → 首帧），PPDESK_ROOT_A/B 可测新旧版本互通
+node test/latency/first-frame.mjs 8 anim   # 首帧耗时（提交验证码 → 首帧 / connected → 首帧），STARRY_NIGHT_ROOT_A/B 可测新旧版本互通
 ```
 
-e2e 的流程：A 打开允许远程协助 → B 输入 A 的 ID 连接 → 先输错验证码看到「还可以尝试 4 次」→ 输对码 → 等 `video.videoWidth > 0`，统计栏显示「直连」→ 在画面上移动、点击、双击、滚轮、按键，检查 A 的 `input-log.jsonl` 里坐标在 0..1、双击带连击次数 → 快捷键菜单发组合键 → 剪贴板双向同步 → 发文件到 A 的下载目录（含重名）→ 断开后 A 的临时码已刷新、B 的历史设备里有 A → A 关闭允许后再连显示「对方未开启远程协助」→ 重新允许后点「重新连接」（粘贴整段分享文字自动提取验证码）→ A 的悬浮条（3 秒后缩成默认在顶部偏右的小标签、掠过不展开、停留展开、离开缩回，拖到左边缘贴边，下次会话沿用位置）→ A 在悬浮条上断开 → 再连上后控制端刚动过鼠标时点「隐藏」、在设置里关提示条都被拒绝，停手后本机点「隐藏」生效，托盘仍是「远控中」并记下系统通知，托盘「显示提示条」恢复 → A 关闭允许，进行中的会话立即结束、托盘恢复 → 模拟信令中间人篡改 offer / answer（合法指纹藏在孤立 `\r` 后、加中间人指纹）和「认证指纹与 DTLS 实际证书不一致」，三种都显示「连接存在安全风险」且 A 不注入任何输入 → 设置里关掉「显示顶部提示条」后正常连接：仍完整显示约 3 秒再隐藏，托盘「断开所有远控」→ 不能连接本机。全程收集所有窗口的 console error 和主进程 stderr，有报错就算失败。关键步骤截图保存在 `test/screenshots/e2e-*.png`。
+e2e 的流程：A 打开允许星轨互联 → B 输入 A 的 ID 连接 → 先输错验证码看到「还可以尝试 4 次」→ 输对码 → 等 `video.videoWidth > 0`，统计栏显示「直连」→ 在画面上移动、点击、双击、滚轮、按键，检查 A 的 `input-log.jsonl` 里坐标在 0..1、双击带连击次数 → 快捷键菜单发组合键 → 剪贴板双向同步 → 发文件到 A 的下载目录（含重名）→ 断开后 A 的临时码已刷新、B 的历史设备里有 A → A 关闭允许后再连显示「对方未开启星轨互联」→ 重新允许后点「重新连接」（粘贴整段分享文字自动提取验证码）→ A 的悬浮条（3 秒后缩成默认在顶部偏右的小标签、掠过不展开、停留展开、离开缩回，拖到左边缘贴边，下次会话沿用位置）→ A 在悬浮条上断开 → 再连上后控制端刚动过鼠标时点「隐藏」、在设置里关提示条都被拒绝，停手后本机点「隐藏」生效，托盘仍是「远控中」并记下系统通知，托盘「显示提示条」恢复 → A 关闭允许，进行中的会话立即结束、托盘恢复 → 模拟信令中间人篡改 offer / answer（合法指纹藏在孤立 `\r` 后、加中间人指纹）和「认证指纹与 DTLS 实际证书不一致」，三种都显示「连接存在安全风险」且 A 不注入任何输入 → 设置里关掉「显示顶部提示条」后正常连接：仍完整显示约 3 秒再隐藏，托盘「断开所有远控」→ 不能连接本机。全程收集所有窗口的 console error 和主进程 stderr，有报错就算失败。关键步骤截图保存在 `test/screenshots/e2e-*.png`。
 
 e2e 会短暂弹出 Electron 窗口，被控端用 FAKE 模式，不需要真实权限，也不会改动系统剪贴板（测试里对剪贴板打了桩）。
 
 ## 打包
 
 ```bash
-npm run dist:mac      # dist/PPDesk-<版本>-mac-arm64.dmg 和 -mac-x64.dmg（ad-hoc 签名，打包后自动 codesign --verify --deep --strict 检查）
-npm run dist:win      # dist/PPDesk-<版本>-win-x64.exe（NSIS 安装包）
-npm run dist:win:zip  # dist/PPDesk-<版本>-win-x64.zip（免安装版，在 Mac 上也能打）
+npm run dist:mac      # dist/Starry Night-<版本>-mac-arm64.dmg 和 -mac-x64.dmg（ad-hoc 签名，打包后自动 codesign --verify --deep --strict 检查）
+npm run dist:win      # dist/Starry Night-<版本>-win-x64.exe（NSIS 安装包）
+npm run dist:win:zip  # dist/Starry Night-<版本>-win-x64.zip（免安装版，在 Mac 上也能打）
 ```
 
 - 配置在 `package.json` 的 `build` 字段：appId `dev.prompt2app.ppdesk`，mac 开了 hardenedRuntime，entitlements 在 `build/entitlements.mac.plist`，Info.plist 写了屏幕录制、辅助功能的用途说明；nut-js 的原生库通过 `asarUnpack` 放在 asar 外
 - 没有开发者证书时 `mac.identity` 为 `"-"`，对整个 app 做 ad-hoc 签名（否则 Apple Silicon 上会提示「已损坏」）。从网上下载的 dmg 第一次打开会被 Gatekeeper 拦截：
   - Intel / Apple Silicon 都可以：先打开一次，再到「系统设置 → 隐私与安全性」底部点「仍要打开」
-  - 或在终端执行 `xattr -cr /Applications/PP远程.app` 去掉隔离属性后再打开
+  - 或在终端执行 `xattr -cr /Applications/繁星.app` 去掉隔离属性后再打开
 - 正式发布需要 Apple Developer ID 签名和公证：设置 `CSC_LINK`、`CSC_KEY_PASSWORD`，把 `mac.identity` 删掉（或改成证书名），并配置 notarize
 - 在 Apple Silicon 的 Mac 上打 NSIS 安装包需要 Rosetta 2（electron-builder 自带的 makensis 是 x86_64 程序）；没装 Rosetta 时可以用 `dist:win:zip` 或 GitHub Actions
 - `.github/workflows/release.yml`：推 `v*` 标签或手动触发后，先跑测试，再在 `macos-latest` / `windows-latest` 上分别打包，产物上传到 Release；Release 说明取自 [CHANGELOG.md](CHANGELOG.md) 里对应版本的一节（发版前先写好）
-- 打包前自动运行 `npm run notices`（`scripts/gen-third-party-notices.js`），按 package-lock.json 和实际安装的生产依赖生成 `build/THIRD_PARTY_NOTICES.txt`（第三方组件及许可原文）。它和本项目的 `LICENSE` 一起经 `extraResources` 放进安装包：mac 在 `PP远程.app/Contents/Resources/`（另附 Electron 的 `LICENSES.chromium.html`），Windows 在安装目录的 `resources\` 下
+- 打包前自动运行 `npm run notices`（`scripts/gen-third-party-notices.js`），按 package-lock.json 和实际安装的生产依赖生成 `build/THIRD_PARTY_NOTICES.txt`（第三方组件及许可原文）。它和本项目的 `LICENSE` 一起经 `extraResources` 放进安装包：mac 在 `繁星.app/Contents/Resources/`（另附 Electron 的 `LICENSES.chromium.html`），Windows 在安装目录的 `resources\` 下
 
 ## 分支
 
 | 分支 | 用途 | 发版 |
 |---|---|---|
 | `main` | Electron 版正式代码，每个发布版本都从这里出 | 标签 `v*`（如 `v0.1.10`），GitHub Actions 打包上传 Release |
-| `feat/rust` | Rust 重写版（PP远程 Rust）：`desktop/` 下的 Rust 程序 + 与 Electron 共用的界面代码（`src/renderer`，定期从 `main` 同步） | 标签 `rs-v*`（如 `rs-v0.2.1`），预览版 |
+| `feat/rust` | Rust 重写版（繁星 Rust）：`desktop/` 下的 Rust 程序 + 与 Electron 共用的界面代码（`src/renderer`，定期从 `main` 同步） | 标签 `rs-v*`（如 `rs-v0.2.1`），预览版 |
 | `feat/mobile` | 手机端（安卓，Capacitor，只做控制电脑），代码在 `mobile/`，复用 Electron 的远程画面页；定期合并 `main` | 暂未正式发布 |
 
 约定：

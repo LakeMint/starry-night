@@ -2,8 +2,8 @@
 //   提交验证码 → 收到 offer（setRemoteDescription）→ connectionState=connected → 首帧（video loadeddata）
 // 用来对比改动前后的连接耗时（例如 DTLS 证书核对闸门：connected 之后才放行画面）。
 // 用法：E2E_PORT=8878 node test/latency/first-frame.mjs [次数=8] [模式=anim|desktop]
-//   PPDESK_ROOT=<另一份代码目录> 可以测别的版本（例如 git archive 出来的 origin/main）；
-//   PPDESK_ROOT_A / PPDESK_ROOT_B 分别指定被控端 / 控制端的代码，测新旧版本互通。
+//   STARRY_NIGHT_ROOT=<另一份代码目录> 可以测别的版本（例如 git archive 出来的 origin/main）；
+//   STARRY_NIGHT_ROOT_A / STARRY_NIGHT_ROOT_B 分别指定被控端 / 控制端的代码，测新旧版本互通。
 //   每次连上后在画面上移动鼠标，确认被控端（假输入 input-log.jsonl）收到了输入。
 //   desktop 模式是静止画面（内容不变就不出新帧），用来确认「核对通过后才打开编码」不会等不到首帧。
 import { _electron as electron } from 'playwright';
@@ -13,13 +13,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(process.env.PPDESK_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
-const ROOT_A = path.resolve(process.env.PPDESK_ROOT_A || ROOT);
-const ROOT_B = path.resolve(process.env.PPDESK_ROOT_B || ROOT);
+const ROOT = path.resolve(process.env.STARRY_NIGHT_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+const ROOT_A = path.resolve(process.env.STARRY_NIGHT_ROOT_A || ROOT);
+const ROOT_B = path.resolve(process.env.STARRY_NIGHT_ROOT_B || ROOT);
 const PORT = Number(process.env.E2E_PORT || 8877);
 const N = Number(process.argv[2] || 8);
 const MODE = process.argv[3] || 'anim';
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-ff-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-ff-'));
 const cleanups = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,7 +36,7 @@ async function waitFor(fn, desc, timeout = 20000) {
 }
 
 async function launch(root, dir, env) {
-  const e = { ...process.env, PPDESK_SERVER: `ws://127.0.0.1:${PORT}`, PPDESK_USER_DATA: dir, ...env };
+  const e = { ...process.env, STARRY_NIGHT_SERVER: `ws://127.0.0.1:${PORT}`, STARRY_NIGHT_USER_DATA: dir, ...env };
   delete e.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ args: [root], cwd: root, env: e, timeout: 60000 });
   cleanups.push(() => app.close().catch(() => {}));
@@ -64,7 +64,7 @@ async function main() {
 
   const dirA = path.join(TMP, 'A');
   const dirB = path.join(TMP, 'B');
-  const A = await launch(ROOT_A, dirA, { PPDESK_FAKE_SCREEN: '1', PPDESK_FAKE_SCREEN_MODE: MODE, PPDESK_FAKE_INPUT: '1' });
+  const A = await launch(ROOT_A, dirA, { STARRY_NIGHT_FAKE_SCREEN: '1', STARRY_NIGHT_FAKE_SCREEN_MODE: MODE, STARRY_NIGHT_FAKE_INPUT: '1' });
   const B = await launch(ROOT_B, dirB, {});
   const idA = await waitFor(async () => {
     const d = ((await A.main.textContent('#self-id')) || '').replace(/\s/g, '');
@@ -77,7 +77,7 @@ async function main() {
   const rows = [];
   for (let i = 0; i < N + 1; i++) {
     const wp = B.app.waitForEvent('window', { timeout: 15000 });
-    await B.main.evaluate((id) => window.ppdesk.connect(id), idA);
+    await B.main.evaluate((id) => window.starryNight.connect(id), idA);
     const v = await wp;
     await v.waitForSelector('#code-input', { state: 'visible', timeout: 15000 });
     await v.evaluate(() => {
@@ -104,7 +104,7 @@ async function main() {
     await v.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
     await v.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6, { steps: 3 });
     await waitFor(() => fs.existsSync(inputLog) && fs.readFileSync(inputLog, 'utf8').split('\n').filter((l) => l.includes('"mm"')).length > mm0, '被控端收到鼠标移动', 5000);
-    await v.evaluate(() => window.ppdesk.close('closed'));
+    await v.evaluate(() => window.starryNight.close('closed'));
     await waitFor(() => hostWindows(A).length === 0, 'A 会话结束');
     await sleep(300);
   }
@@ -126,7 +126,7 @@ try {
   code = 1;
   // 失败时打出被控端 / 控制端日志的最后几十行，方便排查
   for (const who of ['A', 'B']) {
-    const f = path.join(TMP, who, 'logs', 'ppdesk.log');
+    const f = path.join(TMP, who, 'logs', 'starry-night.log');
     if (fs.existsSync(f)) console.error(`---- ${who} 日志 ----\n` + fs.readFileSync(f, 'utf8').split('\n').slice(-40).join('\n'));
   }
 }

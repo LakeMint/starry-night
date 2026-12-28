@@ -6,10 +6,10 @@ import fs from 'node:fs';
 const PRELUDE = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue'; ";
 // 被控端用的是安装版（默认）还是 gwin 上的开发版（useDevHost()：%USERPROFILE%\\ppdev\\rt-dev，独立 userData 和设备 ID，
 // 与安装版同时运行、互不影响；用来在真机上测改过的被控端代码）
-const INSTALLED_DIR = '$env:APPDATA\\PP远程';
-// 开发版目录名 = exe 名（默认 ppdev：%USERPROFILE%\\ppdev\\rt-dev\\ppdev.exe）。几个任务要各用一份时设 PPDESK_GWIN_DEV=xxx
+const INSTALLED_DIR = '$env:APPDATA\\繁星';
+// 开发版目录名 = exe 名（默认 ppdev：%USERPROFILE%\\ppdev\\rt-dev\\ppdev.exe）。几个任务要各用一份时设 STARRY_NIGHT_GWIN_DEV=xxx
 // （%USERPROFILE%\\xxx\\rt-dev\\xxx.exe、userData 在 xxx\\ud），进程名、计划任务名也随之不同，互不影响
-const DEV_NAME = /^[A-Za-z0-9_-]{1,32}$/.test(process.env.PPDESK_GWIN_DEV || '') ? process.env.PPDESK_GWIN_DEV : 'ppdev';
+const DEV_NAME = /^[A-Za-z0-9_-]{1,32}$/.test(process.env.STARRY_NIGHT_GWIN_DEV || '') ? process.env.STARRY_NIGHT_GWIN_DEV : 'ppdev';
 export const DEV_ROOT = '$env:USERPROFILE\\' + DEV_NAME;
 const DEV_DIR = DEV_ROOT + '\\ud';
 let APPDATA_DIR = INSTALLED_DIR;
@@ -18,8 +18,8 @@ export function useDevHost() { devHost = true; APPDATA_DIR = DEV_DIR; }
 export function isDevHost() { return devHost; }
 export const LAT_DIR = '$env:USERPROFILE\\pplat';
 const PROBE_TASK = 'pp-lat-probe';
-// 被控端 Windows 交互登录的用户名（计划任务在他的桌面会话里启动程序）；gwin 是 ppadmin，别的机器用 PPDESK_WIN_USER 指定
-const WIN_USER = /^[A-Za-z0-9_.-]{1,64}$/.test(process.env.PPDESK_WIN_USER || '') ? process.env.PPDESK_WIN_USER : 'ppadmin';
+// 被控端 Windows 交互登录的用户名（计划任务在他的桌面会话里启动程序）；gwin 是 ppadmin，别的机器用 STARRY_NIGHT_WIN_USER 指定
+const WIN_USER = /^[A-Za-z0-9_.-]{1,64}$/.test(process.env.STARRY_NIGHT_WIN_USER || '') ? process.env.STARRY_NIGHT_WIN_USER : 'ppadmin';
 
 function run(host, args, input, timeout = 120000) {
   return new Promise((resolve, reject) => {
@@ -55,7 +55,7 @@ export async function readCode(host) {
 
 /** 被控端日志最后 n 行 */
 export function logTail(host, n = 40) {
-  return ps(host, `Get-Content "${APPDATA_DIR}\\logs\\ppdesk.log" -Encoding UTF8 -Tail ${n}`);
+  return ps(host, `Get-Content "${APPDATA_DIR}\\logs\\starry-night.log" -Encoding UTF8 -Tail ${n}`);
 }
 
 /**
@@ -63,7 +63,7 @@ export function logTail(host, n = 40) {
  * 返回 { active, id, peer, since }
  */
 export async function activeSession(host) {
-  const out = await ps(host, `Select-String -Path "${APPDATA_DIR}\\logs\\ppdesk.log" -Encoding UTF8 -Pattern '会话 [0-9a-f-]{36} 控制端|被控会话结束|已注册，设备 ID' -ErrorAction SilentlyContinue | select -Last 30 | % { $_.Line }`);
+  const out = await ps(host, `Select-String -Path "${APPDATA_DIR}\\logs\\starry-night.log" -Encoding UTF8 -Pattern '会话 [0-9a-f-]{36} 控制端|被控会话结束|已注册，设备 ID' -ErrorAction SilentlyContinue | select -Last 30 | % { $_.Line }`);
   const lines = out.split(/\r?\n/).filter(Boolean);
   let cur = null;
   for (const l of lines) {
@@ -114,13 +114,13 @@ export function parseProbeLog(text) {
 }
 
 /**
- * 重启被控端安装版 PP远程（在桌面会话里）。args 例如 '--remote-debugging-port=9222 --inspect=9229'（测量被控端内部耗时用），
+ * 重启被控端安装版 繁星（在桌面会话里）。args 例如 '--remote-debugging-port=9222 --inspect=9229'（测量被控端内部耗时用），
  * 空字符串 = 正常启动（测完恢复）。返回新进程启动后的日志尾。
  */
 export async function restartHost(host, args = '', { user = WIN_USER } = {}) {
   const script = `
-$exe = Join-Path $env:LOCALAPPDATA 'Programs\\ppdesk\\PP远程.exe'
-$log = "${APPDATA_DIR}\\logs\\ppdesk.log"
+$exe = Join-Path $env:LOCALAPPDATA 'Programs\\ppdesk\\繁星.exe'
+$log = "${APPDATA_DIR}\\logs\\starry-night.log"
 $before = @(Get-Content $log -Encoding UTF8).Count
 Get-Process | ? { $_.Path -eq $exe } | Stop-Process -Force
 Start-Sleep -Milliseconds 1500
@@ -191,11 +191,11 @@ export function stopDevHost(host) {
 /** 在桌面会话里（重新）启动开发版被控端；args 例如 '--remote-debugging-port=9222 --inspect=9229' */
 export async function startDevHost(host, args = '', { user = WIN_USER } = {}) {
   const script = `
-$root = "${DEV_ROOT}"; $ud = "${DEV_DIR}"; $log = "$ud\\logs\\ppdesk.log"
+$root = "${DEV_ROOT}"; $ud = "${DEV_DIR}"; $log = "$ud\\logs\\starry-night.log"
 Get-Process ${DEV_NAME} -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 1000
 $before = 0; if (Test-Path $log) { $before = @(Get-Content $log -Encoding UTF8).Count }
-$cmd = "@echo off\`r\`nset PPDESK_USER_DATA=$ud\`r\`nstart \`"\`" \`"$root\\rt-dev\\${DEV_NAME}.exe\`" ${args}\`r\`n"
+$cmd = "@echo off\`r\`nset STARRY_NIGHT_USER_DATA=$ud\`r\`nstart \`"\`" \`"$root\\rt-dev\\${DEV_NAME}.exe\`" ${args}\`r\`n"
 [IO.File]::WriteAllText("$root\\start-dev.cmd", $cmd, (New-Object Text.UTF8Encoding $false))
 $a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c \`"$root\\start-dev.cmd\`""
 $p = New-ScheduledTaskPrincipal -UserId '${user}' -LogonType Interactive

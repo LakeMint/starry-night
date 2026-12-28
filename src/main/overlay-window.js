@@ -179,7 +179,7 @@ class HostOverlay {
       hasShadow: false,
       alwaysOnTop: true,
       show: false,
-      title: 'PP远程',
+      title: '繁星',
       webPreferences: this.opts.webPreferences,
     });
     this._stop();
@@ -340,7 +340,7 @@ class HostOverlay {
       }
       ov.shown = { visible: v.visible, opacity: v.opacity, clickThrough: v.clickThrough };
       if (prev.visible !== v.visible) this.opts.onChange();
-      // 刚隐藏（显示过之后）：托盘 / 菜单栏发系统通知，告诉本机用户 PP远程 仍在被控、去哪里找
+      // 刚隐藏（显示过之后）：托盘 / 菜单栏发系统通知，告诉本机用户 繁星 仍在被控、去哪里找
       if (prev.visible && !v.visible && ov.st.mode === 'hidden' && this.opts.onHidden) {
         try { this.opts.onHidden(ov.hideWhy); } catch (_) { /* ignore */ }
       }

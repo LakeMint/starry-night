@@ -8,23 +8,23 @@ const u = require('../../src/main/update');
 const { Store } = require('../../src/main/store');
 
 const SAMPLE = {
-  slug: 'ppdesk',
-  name: 'PP远程',
+  slug: 'starry-night',
+  name: '繁星',
   version: '0.1.12',
   date: '2026-12-10',
   notes: { zh: ['要点一', '  要点二  ', '要点三', '要点四'], en: ['Point one'], ja: [] },
   page: { zh: 'https://prompt2app.dev/apps/ppdesk/', en: 'https://prompt2app.dev/en/apps/ppdesk/', ja: 'https://prompt2app.dev/ja/apps/ppdesk/' },
   downloads: {
-    'mac-arm64': 'https://prompt2app.dev/downloads/PPDesk-0.1.12-mac-arm64.dmg',
-    'mac-x64': 'https://prompt2app.dev/downloads/PPDesk-0.1.12-mac-x64.dmg',
-    'win-x64': 'https://prompt2app.dev/downloads/PPDesk-0.1.12-win-x64.exe',
+    'mac-arm64': 'https://prompt2app.dev/downloads/StarryNight-0.1.12-mac-arm64.dmg',
+    'mac-x64': 'https://prompt2app.dev/downloads/Starry Night-0.1.12-mac-x64.dmg',
+    'win-x64': 'https://prompt2app.dev/downloads/Starry Night-0.1.12-win-x64.exe',
   },
   parts: {
     rs: {
       version: '0.2.3',
       downloads: {
-        'mac-arm64': 'https://prompt2app.dev/downloads/PPDeskRS-0.2.3-aarch64.dmg',
-        'win-x64': 'https://prompt2app.dev/downloads/PPDeskRS-0.2.3-x64-setup.exe',
+        'mac-arm64': 'https://prompt2app.dev/downloads/Starry NightRS-0.2.3-aarch64.dmg',
+        'win-x64': 'https://prompt2app.dev/downloads/StarryNightRS-0.2.3-x64-setup.exe',
       },
     },
   },
@@ -204,14 +204,14 @@ test('fetchJsonWith：普通 GET，不带 Cookie；非 2xx / 过大 / 非 JSON �
   assert.equal(seen.init.method, 'GET');
   assert.equal(seen.init.credentials, 'omit');
   assert.deepEqual(Object.keys(seen.init.headers).sort(), ['Accept', 'User-Agent']);
-  assert.equal(seen.init.headers['User-Agent'], 'ppdesk-update-check');
+  assert.equal(seen.init.headers['User-Agent'], 'starry-night-update-check');
   await assert.rejects(u.fetchJsonWith(async () => ({ ok: false, status: 404, text: async () => '' }), 'x'), /404/);
   await assert.rejects(u.fetchJsonWith(async () => ({ ok: true, status: 200, text: async () => 'x'.repeat(300 * 1024) }), 'x'), /过大/);
   await assert.rejects(u.fetchJsonWith(async () => ({ ok: true, status: 200, text: async () => '<html>' }), 'x'));
 });
 
 test('配置：自动检查默认开，跳过的版本可保存，非法值用默认', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ppdesk-upd-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'starry-night-upd-'));
   const s = new Store(dir, { log: () => {} });
   assert.equal(s.get('updateAutoCheck'), true);
   assert.equal(s.get('updateSkipVersion'), '');

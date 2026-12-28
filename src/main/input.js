@@ -6,7 +6,7 @@
 //      见 input-utility.js。会话的 host 页面加载完成时只预先启动子进程（warmUp），
 //      DTLS 远端证书核对通过后 session-manager 才调 attachHost 交付 port（核对通过前 port 不存在，子进程通路无从注入）。
 //   2. 主进程通路（mac 默认、子进程不可用时回退）：host 页面 → IPC host:input → handle() 在主进程注入。
-// PPDESK_FAKE_INPUT=1 时两条通路都不注入，写 <userData>/input-log.jsonl（子进程写的行多一个 via:'utility'）。
+// STARRY_NIGHT_FAKE_INPUT=1 时两条通路都不注入，写 <userData>/input-log.jsonl（子进程写的行多一个 via:'utility'）。
 const { app, screen, systemPreferences } = require('electron');
 const core = require('./input-core');
 const displays = require('./displays');
