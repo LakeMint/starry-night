@@ -118,7 +118,27 @@ async function getDisplays() {
   let switched = false;
   try { switched = await require('./rdp').ensureDesktop(); } catch (_) { /* ignore */ }
   console.log('[displays] 没有可抓的屏幕，尝试把远程桌面会话切回本机显示器：', switched ? '已切换' : '未切换');
-  if (!switched) return list;
+  if (!switched) {
+    // 若 Windows 服务模式（PPDeskService）正在运行，则返回基于服务抓屏的源（支持锁屏 / Winlogon 安全桌面）
+    try {
+      const sb = require('./service-bridge');
+      if (await sb.isAvailable()) {
+        const primary = screen.getPrimaryDisplay();
+        const size = physicalSize(primary);
+        return [{
+          id: String(primary.id),
+          name: (primary.label && primary.label.trim()) || '锁屏桌面（服务模式）',
+          width: size.width,
+          height: size.height,
+          primary: true,
+          sourceId: 'service:0',
+          scaleFactor: primary.scaleFactor || 1,
+          bounds: Object.assign({}, primary.bounds),
+        }];
+      }
+    } catch (_) { /* ignore */ }
+    return list;
+  }
   for (let i = 0; i < 6; i++) {
     await new Promise((r) => setTimeout(r, 700));
     const again = await getDisplaysOnce();

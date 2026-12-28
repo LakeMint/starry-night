@@ -241,13 +241,64 @@
     };
   }
 
+  async function startServiceStream(display) {
+    if (state.serviceStop) { try { state.serviceStop(); } catch (e) { /* ignore */ } state.serviceStop = null; }
+    var fps = 12;
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(640, display.width || 1280);
+    canvas.height = Math.max(480, display.height || 720);
+    var ctx = canvas.getContext('2d');
+    var imgData = ctx.createImageData(canvas.width, canvas.height);
+    var off = ED.onServiceFrame(function (frame) {
+      if (!frame || !frame.width || !frame.height || !frame.bgra) return;
+      if (canvas.width !== frame.width || canvas.height !== frame.height) {
+        canvas.width = frame.width;
+        canvas.height = frame.height;
+        imgData = ctx.createImageData(frame.width, frame.height);
+      }
+      var src = frame.bgra;
+      var dst = imgData.data;
+      var n = Math.min(src.length, dst.length);
+      for (var i = 0; i < n; i += 4) {
+        dst[i] = src[i + 2];
+        dst[i + 1] = src[i + 1];
+        dst[i + 2] = src[i];
+        dst[i + 3] = 255;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    });
+    var res = await ED.startServiceCapture({
+      x: 0,
+      y: 0,
+      width: canvas.width,
+      height: canvas.height,
+      fps: fps
+    });
+    if (!res || !res.ok) {
+      off();
+      throw new Error('service-capture-failed: ' + ((res && res.err) || 'unavailable'));
+    }
+    var stream = canvas.captureStream(fps);
+    state.serviceStop = function () {
+      off();
+      try { ED.stopServiceCapture(); } catch (e) { /* ignore */ }
+    };
+    return stream;
+  }
+
   async function captureDisplay(display) {
     if (ED.isFakeScreen || display.sourceId === 'fake') {
       if (state.fake) { state.fake.stop(); state.fake = null; }
+    if (state.serviceStop) { try { state.serviceStop(); } catch (e) { /* ignore */ } state.serviceStop = null; }
       var mode = ED.fakeScreenMode || 'anim';
       var fake = mode === 'anim' ? createFakeStream(display) : createFakeDesktop(display, mode === 'desktop-cursor');
       state.fake = fake;
       return fake.stream;
+    }
+    if (typeof display.sourceId === 'string' && display.sourceId.indexOf('service:') === 0 && typeof ED.startServiceCapture === 'function') {
+      if (state.fake) { state.fake.stop(); state.fake = null; }
+    if (state.serviceStop) { try { state.serviceStop(); } catch (e) { /* ignore */ } state.serviceStop = null; }
+      return startServiceStream(display);
     }
     var scale = display.scaleFactor || 1;
     var maxWidth = Math.min(7680, Math.max(640, Math.round((display.width || 1920) * scale)));
@@ -268,6 +319,7 @@
       }
     });
     if (state.fake) { state.fake.stop(); state.fake = null; }
+    if (state.serviceStop) { try { state.serviceStop(); } catch (e) { /* ignore */ } state.serviceStop = null; }
     return stream;
   }
 
@@ -1440,6 +1492,7 @@
       try { ED.input({ t: 'release-all', displayId: state.current.id }); } catch (e) { /* ignore */ }
     }
     if (state.fake) { state.fake.stop(); state.fake = null; }
+    if (state.serviceStop) { try { state.serviceStop(); } catch (e) { /* ignore */ } state.serviceStop = null; }
     if (state.stream) state.stream.getTracks().forEach(function (t) { t.stop(); });
     if (state.track) state.track.stop();
     var pc = state.pc;

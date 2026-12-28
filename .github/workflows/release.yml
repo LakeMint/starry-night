@@ -40,8 +40,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: 配置 MSVC 并编译 Windows 系统服务（锁屏远控支持）
+        if: matrix.os == 'windows-latest'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: 编译 ppdesk-service.exe
+        if: matrix.os == 'windows-latest'
+        run: npm run build:win-service
       - name: 打包
-        run: npm run ${{ matrix.script }}
+        run: npm run dist:win:service
         env:
           # 未配置签名证书时跳过签名；配置后在仓库 Secrets 里设置 CSC_LINK / CSC_KEY_PASSWORD
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

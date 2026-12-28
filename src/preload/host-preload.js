@@ -104,6 +104,15 @@ function getCursor(displayId) {
 contextBridge.exposeInMainWorld('ppdesk', {
   getSession: () => ipcRenderer.invoke('host:getSession'),
   getDisplays: () => ipcRenderer.invoke('host:getDisplays'),
+  getServiceDesktop: () => ipcRenderer.invoke('host:getServiceDesktop'),
+  startServiceCapture: (opts) => ipcRenderer.invoke('host:startServiceCapture', opts),
+  stopServiceCapture: () => ipcRenderer.invoke('host:stopServiceCapture'),
+  onServiceFrame: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const listener = (_e, frame) => cb(frame);
+    ipcRenderer.on('host:serviceFrame', listener);
+    return () => ipcRenderer.removeListener('host:serviceFrame', listener);
+  },
   sendSignal: (data) => ipcRenderer.send('session:sendSignal', data),
   // 本地事件：{kind:'toast', msg}（主进程注入失败等提示，host 应转发为 ctrl 通道 {t:'toast', msg}）
   onSignal: (cb) => {

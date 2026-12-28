@@ -84,6 +84,16 @@ function displaysChanged() {
 function handle(evt, ctx) {
   // 控制端窗口失焦时自动发的「全部抬起」不算对方在操作（点不了任何东西）
   if (evt.t !== 'release-all') noteRemoteInput();
+  if (process.platform === 'win32' && evt.t !== 'release-all') {
+    const sb = require('./service-bridge');
+    sb.isLockedDesktop().then((locked) => {
+      if (locked) return sb.sendInput(evt);
+      return false;
+    }).then((sent) => {
+      if (!sent) local.handle(evt, ctx);
+    }).catch(() => local.handle(evt, ctx));
+    return;
+  }
   local.handle(evt, ctx);
 }
 

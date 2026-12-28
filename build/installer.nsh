@@ -29,6 +29,12 @@
   Pop $0
   nsExec::Exec `"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${PPDESK_FW_RULE}" dir=in action=allow program="$INSTDIR\${APP_EXECUTABLE_FILENAME}" enable=yes profile=any protocol=tcp description="PP远程 远程协助：允许局域网点对点直连"`
   Pop $0
+  ; 若包内附带 Windows 系统服务程序（服务模式构建），且当前有管理员权限，则自动注册并启动服务
+  ${if} ${FileExists} "$INSTDIR\resources\ppdesk-service.exe"
+    DetailPrint "正在安装 PP远程 系统服务（锁屏远控支持）…"
+    nsExec::Exec `"$INSTDIR\resources\ppdesk-service.exe" --install`
+    Pop $0
+  ${endIf}
   Pop $0
 !macroend
 
@@ -36,5 +42,9 @@
   Push $0
   nsExec::Exec `"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${PPDESK_FW_RULE}"`
   Pop $0
+  ${if} ${FileExists} "$INSTDIR\resources\ppdesk-service.exe"
+    nsExec::Exec `"$INSTDIR\resources\ppdesk-service.exe" --uninstall`
+    Pop $0
+  ${endIf}
   Pop $0
 !macroend

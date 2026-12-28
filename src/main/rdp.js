@@ -28,10 +28,22 @@ function currentSession() {
   });
 }
 
+/** 判断解析出的会话是否为远程桌面或已断开（会话名为空） */
+function isRdpOrDisconnectedSession(s) {
+  if (!s || s.id == null) return false;
+  if (!s.name) return true;
+  return /^rdp-/i.test(s.name);
+}
+
 /** 当前是不是远程桌面会话 */
 async function isRdpSession() {
   const s = await currentSession();
   return !!(s && /^rdp-/i.test(s.name));
+}
+
+/** 当前是不是远程桌面会话或已断开会话（不含本地 console） */
+async function isRdpOrDisconnected() {
+  return isRdpOrDisconnectedSession(await currentSession());
 }
 
 function tsconPlain(id) {
@@ -69,4 +81,4 @@ async function switchToConsole() {
   });
 }
 
-module.exports = { parseCurrentSession, currentSession, isRdpSession, ensureDesktop, switchToConsole };
+module.exports = { parseCurrentSession, isRdpOrDisconnectedSession, currentSession, isRdpSession, isRdpOrDisconnected, ensureDesktop, switchToConsole };

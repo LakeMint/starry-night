@@ -870,6 +870,29 @@ function registerIpc() {
     }));
   });
 
+  handle('host:getServiceDesktop', ['host'], async () => {
+    if (process.platform !== 'win32') return null;
+    try { return await require('./service-bridge').getDesktopInfo(); } catch (_) { return null; }
+  });
+
+  handle('host:startServiceCapture', ['host'], async (r, e, opts) => {
+    if (process.platform !== 'win32') return { ok: false, err: 'unsupported' };
+    const sb = require('./service-bridge');
+    const wc = e.sender;
+    return sb.startCapture(opts || {}, (frame) => {
+      if (!wc || wc.isDestroyed()) {
+        sb.stopCapture().catch(() => {});
+        return;
+      }
+      try { wc.send('host:serviceFrame', frame); } catch (_) { /* ignore */ }
+    });
+  });
+
+  handle('host:stopServiceCapture', ['host'], async () => {
+    if (process.platform !== 'win32') return;
+    try { await require('./service-bridge').stopCapture(); } catch (_) { /* ignore */ }
+  });
+
   // 本机光标位置（0..1）和形状（shape：'arrow' / 'text' / 'hand' / …，取不到时没有这个字段）
   handleSoft('host:cursor', ['host'], null, (r, e, displayId) => {
     if (!isStr(displayId, 64) || !sm.peerVerified(r.sess)) return null;
@@ -925,8 +948,14 @@ function registerIpc() {
 
   on('host:ready', ['host'], (r) => sm.hostSessionReady(r.sess));
 
-  on('host:close', ['host'], (r, e, reason) => {
-    sm.hostClose(r.sess, isStr(reason, 64) ? reason : 'host-closed');
+  on('host:close', ['host'], async (r, e, reason) => {
+    let finalReason = isStr(reason, 64) ? reason : 'host-closed';
+    if (finalReason === 'capture-failed' && process.platform === 'win32') {
+      try {
+        if (await require('./rdp').isRdpOrDisconnected()) finalReason = 'capture-failed-rdp';
+      } catch (_) { /* ignore */ }
+    }
+    sm.hostClose(r.sess, finalReason);
   });
 
   // 被控会话结束时，主进程先让 host 页面关掉连接（释放 TURN 中转分配）再销毁窗口；页面关完发这个，不必等超时。

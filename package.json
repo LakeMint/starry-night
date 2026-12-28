@@ -23,6 +23,8 @@
     "test:security": "electron test/security/sdp-fingerprint/run.js",
     "dist:mac": "npm run -s notices && electron-builder --mac --publish never && node scripts/verify-mac-sign.js",
     "dist:win": "npm run -s notices && electron-builder --win --x64 --publish never",
+    "dist:win:service": "npm run -s notices && npm run build:win-service && electron-builder --win --x64 --publish never -c.win.extraResources[0].from=native/win-service/ppdesk-service.exe -c.win.extraResources[0].to=ppdesk-service.exe -c.nsis.perMachine=true",
+    "build:win-service": "cl /O2 /EHsc /DUNICODE /D_UNICODE /MT native\\win-service\\ppdesk-service.cpp user32.lib gdi32.lib advapi32.lib wtsapi32.lib /Fe:native\\win-service\\ppdesk-service.exe",
     "dist": "npm run -s notices && electron-builder --mac --win",
     "dist:win:zip": "npm run -s notices && electron-builder --win zip --x64",
     "verify:mac-sign": "node scripts/verify-mac-sign.js",

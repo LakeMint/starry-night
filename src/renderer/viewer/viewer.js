@@ -195,8 +195,10 @@
       'host-crashed': ['对方会话异常退出', '请重新连接。'],
       closed: ['对方已结束远程控制', '']
     };
-    if (r === 'capture-failed' && st.hostPlatform === 'win') {
+    if (r === 'capture-failed-rdp') {
       map[r] = ['对方电脑没有可显示的桌面', '对方电脑是通过远程桌面（RDP）登录的，远程桌面断开后 Windows 会停止输出画面。\n请对方重新打开远程桌面；以后断开时，改用 PP远程 托盘菜单里的「断开远程桌面（保持可被远控）」。'];
+    } else if (r === 'capture-failed' && st.hostPlatform === 'win') {
+      map[r] = ['对方电脑无法共享屏幕', '对方电脑可能处于锁屏、息屏、合盖、UAC 安全桌面，或视频采集源被占用。\n当前普通用户权限下无法抓取锁屏或安全桌面画面，请对方解锁亮屏后重试。\n如果是通过远程桌面（RDP）登录，断开时请改用 PP远程 托盘菜单里的「断开远程桌面（保持可被远控）」。'];
     } else if (r === 'capture-failed' && st.hostPlatform === 'mac') {
       map[r] = ['对方无法共享屏幕', '对方 Mac 尚未给 PP远程 授予「屏幕录制」权限。'];
     }
