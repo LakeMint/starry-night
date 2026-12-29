@@ -46,3 +46,22 @@ test('formatInputCommand：鼠标与键盘事件规整', () => {
   assert.deepStrictEqual(formatInputCommand({ t: 'kd', code: 'Enter' }), { cmd: 'input', t: 'kd', vk: 0x0d });
   assert.strictEqual(formatInputCommand({ t: 'kd', code: 'Unknown' }), null);
 });
+
+test('parseFrames：支持 PPDJ JPEG 压缩帧与分包', () => {
+  const jpegData = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0xff, 0xd9]);
+  const header = Buffer.alloc(FRAME_HEADER_LEN);
+  header.write('PPDJ', 0, 'ascii');
+  header.writeUInt32LE(1280, 4);
+  header.writeUInt32LE(720, 8);
+  header.writeUInt32LE(jpegData.length, 12);
+  const pkt = Buffer.concat([header, jpegData]);
+
+  const r1 = parseFrames(pkt.subarray(0, 20));
+  assert.strictEqual(r1.frames.length, 0);
+  const r2 = parseFrames(Buffer.concat([r1.rest, pkt.subarray(20)]));
+  assert.strictEqual(r2.frames.length, 1);
+  assert.strictEqual(r2.frames[0].width, 1280);
+  assert.strictEqual(r2.frames[0].height, 720);
+  assert.ok(r2.frames[0].jpeg.equals(jpegData));
+  assert.strictEqual(r2.rest.length, 0);
+});

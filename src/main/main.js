@@ -879,13 +879,25 @@ function registerIpc() {
     if (process.platform !== 'win32') return { ok: false, err: 'unsupported' };
     const sb = require('./service-bridge');
     const wc = e.sender;
+    let pendingFrame = null;
+    let flushScheduled = false;
     log('[service] 启动系统服务抓屏：', JSON.stringify(opts || {}));
     const res = await sb.startCapture(opts || {}, (frame) => {
       if (!wc || wc.isDestroyed()) {
         sb.stopCapture().catch(() => {});
         return;
       }
-      try { wc.send('host:serviceFrame', frame); } catch (_) { /* ignore */ }
+      // 主进程背压丢帧：只向渲染进程转发最新一帧，永不堆积 IPC 队列
+      pendingFrame = frame;
+      if (flushScheduled) return;
+      flushScheduled = true;
+      setImmediate(() => {
+        flushScheduled = false;
+        const f = pendingFrame;
+        pendingFrame = null;
+        if (!f || !wc || wc.isDestroyed()) return;
+        try { wc.send('host:serviceFrame', f); } catch (_) { /* ignore */ }
+      });
     });
     log('[service] 启动系统服务抓屏结果：', JSON.stringify(res));
     return res;

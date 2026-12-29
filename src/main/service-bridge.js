@@ -8,6 +8,7 @@ const net = require('net');
 const CTRL_PIPE = '\\\\.\\pipe\\starry-night-helper-v1';
 const FRAME_PIPE = '\\\\.\\pipe\\starry-night-frame-v1';
 const FRAME_MAGIC = Buffer.from('PPDF', 'ascii');
+const JPEG_MAGIC = Buffer.from('PPDJ', 'ascii');
 const FRAME_HEADER_LEN = 16;
 
 // 常见 Web KeyboardEvent.code → Windows Virtual-Key Code 映射（锁屏输入密码用）
@@ -40,15 +41,26 @@ function codeToVk(code) {
 }
 
 /**
- * 将事件缓冲解析为完整 PPDF 帧列表，返回 { frames, rest }。
+ * 将字节缓冲解析为完整帧列表（支持 PPDJ JPEG 压缩帧与 PPDF 原始 BGRA 帧），返回 { frames, rest }。
  * 纯函数，便于单元测试。
  */
+function findNextMagic(buffer, from) {
+  const iJpeg = buffer.indexOf(JPEG_MAGIC, from);
+  const iRaw = buffer.indexOf(FRAME_MAGIC, from);
+  if (iJpeg === -1) return iRaw;
+  if (iRaw === -1) return iJpeg;
+  return Math.min(iJpeg, iRaw);
+}
+
 function parseFrames(buffer) {
   const frames = [];
   let offset = 0;
   while (buffer.length - offset >= FRAME_HEADER_LEN) {
-    if (!buffer.subarray(offset, offset + 4).equals(FRAME_MAGIC)) {
-      const next = buffer.indexOf(FRAME_MAGIC, offset + 1);
+    const tag = buffer.subarray(offset, offset + 4);
+    const isJpeg = tag.equals(JPEG_MAGIC);
+    const isRaw = !isJpeg && tag.equals(FRAME_MAGIC);
+    if (!isJpeg && !isRaw) {
+      const next = findNextMagic(buffer, offset + 1);
       if (next === -1) return { frames, rest: buffer.subarray(Math.max(offset, buffer.length - 3)) };
       offset = next;
       continue;
@@ -56,13 +68,20 @@ function parseFrames(buffer) {
     const width = buffer.readUInt32LE(offset + 4);
     const height = buffer.readUInt32LE(offset + 8);
     const payloadLen = buffer.readUInt32LE(offset + 12);
-    if (width === 0 || height === 0 || payloadLen !== width * height * 4 || payloadLen > 64 * 1024 * 1024) {
+    const valid = isJpeg
+      ? (width > 0 && height > 0 && payloadLen > 0 && payloadLen <= 8 * 1024 * 1024)
+      : (width > 0 && height > 0 && payloadLen === width * height * 4 && payloadLen <= 64 * 1024 * 1024);
+    if (!valid) {
       offset += 4;
       continue;
     }
     if (buffer.length - offset < FRAME_HEADER_LEN + payloadLen) break;
-    const bgra = buffer.subarray(offset + FRAME_HEADER_LEN, offset + FRAME_HEADER_LEN + payloadLen);
-    frames.push({ width, height, bgra: Buffer.from(bgra) });
+    const payload = buffer.subarray(offset + FRAME_HEADER_LEN, offset + FRAME_HEADER_LEN + payloadLen);
+    if (isJpeg) {
+      frames.push({ width, height, jpeg: Buffer.from(payload) });
+    } else {
+      frames.push({ width, height, bgra: Buffer.from(payload) });
+    }
     offset += FRAME_HEADER_LEN + payloadLen;
   }
   return { frames, rest: buffer.subarray(offset) };
@@ -169,8 +188,8 @@ function isCapturing() {
 }
 
 async function startCapture(opts, onFrame) {
-  const { x = 0, y = 0, width = 1920, height = 1080, fps = 12 } = opts || {};
-  const res = await sendControl({ cmd: 'start-capture', x, y, w: width, h: height, fps }, 2500);
+  const { x = 0, y = 0, width = 1920, height = 1080, fps = 20, quality = 62 } = opts || {};
+  const res = await sendControl({ cmd: 'start-capture', x, y, w: width, h: height, fps, quality }, 2500);
   if (!res || !res.ok) return { ok: false, err: (res && res.err) || 'service-unavailable' };
   isCapturingFlag = true;
   connectFramePipe(onFrame);
@@ -196,8 +215,11 @@ function formatInputCommand(evt) {
   return null;
 }
 
-// 串行化输入发送队列，确保锁屏下输密码（kd/ku）严格保序
-let inputChain = Promise.resolve();
+// 串行化输入发送队列：
+// - 键盘与点击/滚轮（kd/ku/md/mu/wh）严格保序、绝不丢弃；
+// - 鼠标移动（mm）自动合并覆盖未发出的旧坐标，彻底消除高频移动积压导致的卡顿与延迟！
+let inputQueue = [];
+let inputSending = false;
 let inputSock = null;
 let inputBuf = '';
 let inputWaiters = [];
@@ -260,30 +282,58 @@ function getInputSock() {
   });
 }
 
-function sendInputOne(cmd) {
-  inputChain = inputChain.then(async () => {
-    const s = await getInputSock();
-    if (!s) return false;
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        const i = inputWaiters.indexOf(done);
-        if (i !== -1) inputWaiters.splice(i, 1);
-        resolve(false);
-      }, 600);
-      const done = (ok) => {
-        clearTimeout(timer);
-        resolve(ok);
-      };
-      inputWaiters.push(done);
-      try {
-        s.write(`${JSON.stringify(cmd)}\n`);
-      } catch (_) {
-        resetInputSock();
-        done(false);
+async function pumpInputQueue() {
+  if (inputSending) return;
+  inputSending = true;
+  try {
+    while (inputQueue.length > 0) {
+      const item = inputQueue.shift();
+      const s = await getInputSock();
+      if (!s) {
+        item.resolve(false);
+        continue;
       }
-    });
+      const ok = await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          const i = inputWaiters.indexOf(done);
+          if (i !== -1) inputWaiters.splice(i, 1);
+          resolve(false);
+        }, 500);
+        const done = (res) => {
+          clearTimeout(timer);
+          resolve(res);
+        };
+        inputWaiters.push(done);
+        try {
+          s.write(`${JSON.stringify(item.cmd)}\n`);
+        } catch (_) {
+          resetInputSock();
+          done(false);
+        }
+      });
+      item.resolve(ok);
+    }
+  } finally {
+    inputSending = false;
+    if (inputQueue.length > 0) pumpInputQueue();
+  }
+}
+
+function sendInputOne(cmd) {
+  return new Promise((resolve) => {
+    // 如果队尾是待发送的鼠标移动 mm，新 mm 直接原地覆盖，避免 60~120Hz 移动堵塞管道
+    if (cmd && cmd.t === 'mm' && inputQueue.length > 0) {
+      const tail = inputQueue[inputQueue.length - 1];
+      if (tail.cmd && tail.cmd.t === 'mm') {
+        tail.cmd = cmd;
+        tail.resolve(true);
+        tail.resolve = resolve;
+        return;
+      }
+    }
+    inputQueue.push({ cmd, resolve });
+    pumpInputQueue();
   });
-  return inputChain;
 }
 
 async function sendInput(evt) {

@@ -243,22 +243,55 @@
 
   async function startServiceStream(display) {
     if (state.serviceStop) { try { state.serviceStop(); } catch (e) { /* ignore */ } state.serviceStop = null; }
-    var fps = 12;
+    var fps = 20;
     var canvas = document.createElement('canvas');
-    canvas.width = Math.max(640, display.width || 1280);
-    canvas.height = Math.max(480, display.height || 720);
+    canvas.width = Math.min(1280, Math.max(640, display.width || 1280));
+    canvas.height = Math.max(360, Math.round((display.height || 720) * (canvas.width / (display.width || 1280))));
     var ctx = canvas.getContext('2d');
-    var imgData = ctx.createImageData(canvas.width, canvas.height);
+    var imgData = null;
+    var decoding = false;
+    var pendingJpeg = null;
+
+    function drawJpegFrame(frame) {
+      if (decoding) {
+        // 丢弃旧帧，始终只解码最新帧，避免主线程积压
+        pendingJpeg = frame;
+        return;
+      }
+      decoding = true;
+      var blob = new Blob([frame.jpeg], { type: 'image/jpeg' });
+      createImageBitmap(blob).then(function (bmp) {
+        if (canvas.width !== frame.width || canvas.height !== frame.height) {
+          canvas.width = frame.width;
+          canvas.height = frame.height;
+        }
+        ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        bmp.close();
+      }).catch(function () { /* 忽略损坏帧 */ }).finally(function () {
+        decoding = false;
+        if (pendingJpeg) {
+          var next = pendingJpeg;
+          pendingJpeg = null;
+          drawJpegFrame(next);
+        }
+      });
+    }
+
     var off = ED.onServiceFrame(function (frame) {
-      if (!frame || !frame.width || !frame.height || !frame.bgra) return;
+      if (!frame || !frame.width || !frame.height) return;
+      if (frame.jpeg) {
+        drawJpegFrame(frame);
+        return;
+      }
+      if (!frame.bgra) return;
       if (canvas.width !== frame.width || canvas.height !== frame.height) {
         canvas.width = frame.width;
         canvas.height = frame.height;
         imgData = ctx.createImageData(frame.width, frame.height);
       }
+      if (!imgData) imgData = ctx.createImageData(canvas.width, canvas.height);
       var src = frame.bgra;
       var dst = imgData.data;
-      // v2 服务代理已在 C++ 端完成 BGRA→RGBA 与 Alpha=255，直接整块内存拷贝，省掉 200 万次 JS 循环
       if (src.length === dst.length) {
         dst.set(src);
       } else {
@@ -269,9 +302,10 @@
     var res = await ED.startServiceCapture({
       x: 0,
       y: 0,
-      width: canvas.width,
-      height: canvas.height,
-      fps: fps
+      width: display.width || canvas.width,
+      height: display.height || canvas.height,
+      fps: fps,
+      quality: 62
     });
     if (!res || !res.ok) {
       off();
@@ -279,6 +313,7 @@
     }
     var stream = canvas.captureStream(fps);
     state.serviceStop = function () {
+      pendingJpeg = null;
       off();
       try { ED.stopServiceCapture(); } catch (e) { /* ignore */ }
     };

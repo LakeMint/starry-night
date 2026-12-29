@@ -1,7 +1,7 @@
 // starry-night-service.cpp
 // 繁星（Starry Night）Windows 系统服务与安全桌面（Winlogon / UAC）代理。
 // 单文件纯 Win32 API，零第三方依赖；在 GitHub Actions windows-latest 使用 MSVC 直接编译：
-//   cl /O2 /EHsc /DUNICODE /D_UNICODE /MT starry-night-service.cpp user32.lib gdi32.lib advapi32.lib wtsapi32.lib /Fe:starry-night-service.exe
+//   cl /O2 /EHsc /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /MT starry-night-service.cpp user32.lib gdi32.lib gdiplus.lib ole32.lib advapi32.lib wtsapi32.lib /Fe:starry-night-service.exe
 //
 // 运行模式：
 //   (无参数)      Windows 服务模式（Session 0，LocalSystem），监听控制管道 \\.\pipe\starry-night-helper-v1
@@ -10,14 +10,13 @@
 //   --uninstall   停止并卸载 StarryNightService
 //   --status      查询服务状态
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 
 #include <windows.h>
+#include <objidl.h>
+#include <gdiplus.h>
 #include <wtsapi32.h>
 #include <sddl.h>
 #include <cstdio>
@@ -92,18 +91,40 @@ static std::string WideToUtf8(const std::wstring& w) {
     return out;
 }
 
-static bool ReadLine(HANDLE h, std::string& out) {
-    out.clear();
-    char ch = 0;
-    DWORD read = 0;
-    while (ReadFile(h, &ch, 1, &read, nullptr) && read == 1) {
-        if (ch == '\n') return true;
-        if (ch != '\r') {
-            out.push_back(ch);
-            if (out.size() > 65536) return false;
+// 带缓冲的管道行读取器：避免 ReadFile 每次只读 1 字节产生大量系统调用
+class PipeLineReader {
+public:
+    explicit PipeLineReader(HANDLE h) : h_(h) {}
+    bool ReadLine(std::string& out) {
+        out.clear();
+        for (;;) {
+            while (pos_ < len_) {
+                char ch = buf_[pos_++];
+                if (ch == '\n') return true;
+                if (ch != '\r') {
+                    out.push_back(ch);
+                    if (out.size() > 65536) return false;
+                }
+            }
+            pos_ = 0;
+            len_ = 0;
+            DWORD n = 0;
+            if (!ReadFile(h_, buf_, sizeof(buf_), &n, nullptr) || n == 0) {
+                return !out.empty();
+            }
+            len_ = n;
         }
     }
-    return !out.empty();
+private:
+    HANDLE h_;
+    char buf_[4096];
+    DWORD pos_ = 0;
+    DWORD len_ = 0;
+};
+
+static bool ReadLine(HANDLE h, std::string& out) {
+    PipeLineReader r(h);
+    return r.ReadLine(out);
 }
 
 static bool WriteAll(HANDLE h, const void* data, DWORD len) {
@@ -147,12 +168,89 @@ struct CaptureCfg {
     std::atomic<int> y{0};
     std::atomic<int> w{0};
     std::atomic<int> h{0};
-    std::atomic<int> fps{12};
+    std::atomic<int> fps{20};
+    std::atomic<int> quality{62};
 };
 
 static CaptureCfg g_cap;
 static std::mutex g_framePipeMu;
 static HANDLE g_framePipe = INVALID_HANDLE_VALUE;
+static CLSID g_jpegClsid = {};
+static bool g_hasJpegClsid = false;
+
+static bool InitGdiplusJpeg() {
+    using namespace Gdiplus;
+    UINT num = 0, size = 0;
+    GetImageEncodersSize(&num, &size);
+    if (size == 0) return false;
+    std::vector<uint8_t> buf(size);
+    ImageCodecInfo* info = reinterpret_cast<ImageCodecInfo*>(buf.data());
+    if (GetImageEncoders(num, size, info) != Ok) return false;
+    for (UINT i = 0; i < num; i++) {
+        if (info[i].MimeType && wcscmp(info[i].MimeType, L"image/jpeg") == 0) {
+            g_jpegClsid = info[i].Clsid;
+            g_hasJpegClsid = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+// 复用的 GDI 抓屏与 JPEG 编码上下文，避免每帧 CreateDIBSection / DeleteObject / malloc
+struct CaptureCtx {
+    HDC hMem = nullptr;
+    HBITMAP hBmp = nullptr;
+    HGDIOBJ oldObj = nullptr;
+    void* bits = nullptr;
+    int outW = 0;
+    int outH = 0;
+    IStream* memStream = nullptr;
+    std::vector<uint8_t> prevFrame;
+    DWORD lastSendTick = 0;
+
+    void ReleaseSurface() {
+        if (hMem && oldObj) { SelectObject(hMem, oldObj); oldObj = nullptr; }
+        if (hBmp) { DeleteObject(hBmp); hBmp = nullptr; }
+        if (hMem) { DeleteDC(hMem); hMem = nullptr; }
+        bits = nullptr;
+        outW = 0;
+        outH = 0;
+    }
+
+    bool EnsureSurface(HDC hScreen, int w, int h) {
+        if (hMem && hBmp && bits && outW == w && outH == h) return true;
+        ReleaseSurface();
+        hMem = CreateCompatibleDC(hScreen);
+        if (!hMem) return false;
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = w;
+        bmi.bmiHeader.biHeight = -h; // top-down
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        hBmp = CreateDIBSection(hScreen, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!hBmp || !bits) {
+            ReleaseSurface();
+            return false;
+        }
+        oldObj = SelectObject(hMem, hBmp);
+        outW = w;
+        outH = h;
+        prevFrame.clear();
+        return true;
+    }
+
+    bool EnsureStream() {
+        if (memStream) return true;
+        return SUCCEEDED(CreateStreamOnHGlobal(nullptr, TRUE, &memStream)) && memStream != nullptr;
+    }
+
+    ~CaptureCtx() {
+        ReleaseSurface();
+        if (memStream) { memStream->Release(); memStream = nullptr; }
+    }
+};
 
 static bool AttachInputDesktop(std::string& attachedName) {
     HDESK hDesk = OpenInputDesktop(0, FALSE, GENERIC_ALL);
@@ -242,93 +340,111 @@ static void SendKeyInput(bool down, WORD vk) {
 }
 
 static void CaptureOneFrame(
-    int capX, int capY, int srcW, int srcH, int outW, int outH,
-    std::vector<uint8_t>& prevFrame, DWORD& lastSendTick) {
+    CaptureCtx& ctx, int capX, int capY, int srcW, int srcH, int outW, int outH, int jpegQuality) {
     HDC hScreen = GetDC(nullptr);
     if (!hScreen) return;
-    HDC hMem = CreateCompatibleDC(hScreen);
-    if (!hMem) {
+    if (!ctx.EnsureSurface(hScreen, outW, outH)) {
         ReleaseDC(nullptr, hScreen);
         return;
     }
 
-    BITMAPINFO bmi = {};
-    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = outW;
-    bmi.bmiHeader.biHeight = -outH; // top-down
-    bmi.bmiHeader.biPlanes = 1;
-    bmi.bmiHeader.biBitCount = 32;
-    bmi.bmiHeader.biCompression = BI_RGB;
-
-    void* bits = nullptr;
-    HBITMAP hBmp = CreateDIBSection(hScreen, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (hBmp && bits) {
-        HGDIOBJ oldObj = SelectObject(hMem, hBmp);
-        BOOL ok = FALSE;
-        if (srcW == outW && srcH == outH) {
-            ok = BitBlt(hMem, 0, 0, outW, outH, hScreen, capX, capY, SRCCOPY | CAPTUREBLT);
-        } else {
-            SetStretchBltMode(hMem, HALFTONE);
-            ok = StretchBlt(hMem, 0, 0, outW, outH, hScreen, capX, capY, srcW, srcH, SRCCOPY | CAPTUREBLT);
-        }
-        if (ok) {
-            // 合成硬件鼠标指针（对标 ToDesk/RustDesk：否则锁屏界面移动鼠标看不到指针）
-            CURSORINFO ci = {};
-            ci.cbSize = sizeof(ci);
-            if (GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) && ci.hCursor) {
-                ICONINFO ii = {};
-                if (GetIconInfo(ci.hCursor, &ii)) {
-                    int cx = (int)((double)(ci.ptScreenPos.x - capX - (int)ii.xHotspot) * outW / std::max(1, srcW));
-                    int cy = (int)((double)(ci.ptScreenPos.y - capY - (int)ii.yHotspot) * outH / std::max(1, srcH));
-                    DrawIconEx(hMem, cx, cy, ci.hCursor, 0, 0, 0, nullptr, DI_NORMAL);
-                    if (ii.hbmMask) DeleteObject(ii.hbmMask);
-                    if (ii.hbmColor) DeleteObject(ii.hbmColor);
-                }
-            }
-
-            uint32_t payloadLen = (uint32_t)(outW * outH * 4);
-            uint8_t* raw = static_cast<uint8_t*>(bits);
-            // 静止帧跳过（每 1.5s 最多保活 1 帧，避免占满 IPC/带宽）
-            DWORD now = GetTickCount();
-            bool same = (prevFrame.size() == payloadLen && std::memcmp(prevFrame.data(), raw, payloadLen) == 0);
-            if (!same || (now - lastSendTick) >= 1500) {
-                // 直接在 C++ 端完成 BGRA -> RGBA 并把 Alpha 置 255（省掉 Electron JS 200 万次循环）
-                prevFrame.assign(raw, raw + payloadLen);
-                std::vector<uint8_t> rgba(payloadLen);
-                for (uint32_t i = 0; i < payloadLen; i += 4) {
-                    rgba[i] = raw[i + 2];
-                    rgba[i + 1] = raw[i + 1];
-                    rgba[i + 2] = raw[i];
-                    rgba[i + 3] = 255;
-                }
-                uint8_t header[16];
-                std::memcpy(header, "PPDF", 4);
-                uint32_t uw = (uint32_t)outW;
-                uint32_t uh = (uint32_t)outH;
-                std::memcpy(header + 4, &uw, 4);
-                std::memcpy(header + 8, &uh, 4);
-                std::memcpy(header + 12, &payloadLen, 4);
-
-                std::lock_guard<std::mutex> lk(g_framePipeMu);
-                if (g_framePipe != INVALID_HANDLE_VALUE) {
-                    if (!WriteAll(g_framePipe, header, 16) || !WriteAll(g_framePipe, rgba.data(), payloadLen)) {
-                        CloseHandle(g_framePipe);
-                        g_framePipe = INVALID_HANDLE_VALUE;
-                    } else {
-                        lastSendTick = now;
-                    }
-                }
-            }
-        }
-        SelectObject(hMem, oldObj);
+    BOOL ok = FALSE;
+    if (srcW == outW && srcH == outH) {
+        ok = BitBlt(ctx.hMem, 0, 0, outW, outH, hScreen, capX, capY, SRCCOPY | CAPTUREBLT);
+    } else {
+        // COLORONCOLOR 比 HALFTONE 快 5~8 倍，文字足够清晰，大幅降低锁屏抓屏 CPU
+        SetStretchBltMode(ctx.hMem, COLORONCOLOR);
+        ok = StretchBlt(ctx.hMem, 0, 0, outW, outH, hScreen, capX, capY, srcW, srcH, SRCCOPY | CAPTUREBLT);
     }
-    if (hBmp) DeleteObject(hBmp);
-    DeleteDC(hMem);
     ReleaseDC(nullptr, hScreen);
+    if (!ok) return;
+
+    // 合成硬件鼠标指针（否则锁屏界面移动鼠标看不到指针）
+    CURSORINFO ci = {};
+    ci.cbSize = sizeof(ci);
+    if (GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) && ci.hCursor) {
+        ICONINFO ii = {};
+        if (GetIconInfo(ci.hCursor, &ii)) {
+            int cx = (int)((double)(ci.ptScreenPos.x - capX - (int)ii.xHotspot) * outW / std::max(1, srcW));
+            int cy = (int)((double)(ci.ptScreenPos.y - capY - (int)ii.yHotspot) * outH / std::max(1, srcH));
+            DrawIconEx(ctx.hMem, cx, cy, ci.hCursor, 0, 0, 0, nullptr, DI_NORMAL);
+            if (ii.hbmMask) DeleteObject(ii.hbmMask);
+            if (ii.hbmColor) DeleteObject(ii.hbmColor);
+        }
+    }
+
+    uint32_t rawLen = (uint32_t)(outW * outH * 4);
+    uint8_t* raw = static_cast<uint8_t*>(ctx.bits);
+    DWORD now = GetTickCount();
+    bool same = (ctx.prevFrame.size() == rawLen && std::memcmp(ctx.prevFrame.data(), raw, rawLen) == 0);
+    if (same && (now - ctx.lastSendTick) < 2000) return;
+
+    // 无帧管道连接时不浪费 JPEG 编码 CPU
+    {
+        std::lock_guard<std::mutex> lk(g_framePipeMu);
+        if (g_framePipe == INVALID_HANDLE_VALUE) return;
+    }
+
+    if (!g_hasJpegClsid || !ctx.EnsureStream()) return;
+
+    // 使用 GDI+ 原生 JPEG 编码：1280x720 体积从 3.7MB 骤降至 ~40-80KB（缩小 50-90 倍！）
+    LARGE_INTEGER zero = {};
+    ULARGE_INTEGER zeroU = {};
+    ctx.memStream->Seek(zero, STREAM_SEEK_SET, nullptr);
+    ctx.memStream->SetSize(zeroU);
+
+    ULONG qVal = (ULONG)std::max(30, std::min(90, jpegQuality));
+    Gdiplus::EncoderParameters ep = {};
+    ep.Count = 1;
+    ep.Parameter[0].Guid = Gdiplus::EncoderQuality;
+    ep.Parameter[0].Type = Gdiplus::EncoderParameterValueTypeLong;
+    ep.Parameter[0].NumberOfValues = 1;
+    ep.Parameter[0].Value = &qVal;
+
+    Gdiplus::Bitmap bmp(outW, outH, outW * 4, PixelFormat32bppRGB, static_cast<BYTE*>(ctx.bits));
+    if (bmp.Save(ctx.memStream, &g_jpegClsid, &ep) != Gdiplus::Ok) return;
+
+    STATSTG stat = {};
+    if (FAILED(ctx.memStream->Stat(&stat, STATFLAG_NONAME))) return;
+    uint32_t jpegLen = (uint32_t)stat.cbSize.QuadPart;
+    if (jpegLen == 0 || jpegLen > 8 * 1024 * 1024) return;
+
+    HGLOBAL hGlob = nullptr;
+    if (FAILED(GetHGlobalFromStream(ctx.memStream, &hGlob)) || !hGlob) return;
+    void* jpegPtr = GlobalLock(hGlob);
+    if (!jpegPtr) return;
+
+    uint8_t header[16];
+    std::memcpy(header, "PPDJ", 4);
+    uint32_t uw = (uint32_t)outW;
+    uint32_t uh = (uint32_t)outH;
+    std::memcpy(header + 4, &uw, 4);
+    std::memcpy(header + 8, &uh, 4);
+    std::memcpy(header + 12, &jpegLen, 4);
+
+    bool sent = false;
+    {
+        std::lock_guard<std::mutex> lk(g_framePipeMu);
+        if (g_framePipe != INVALID_HANDLE_VALUE) {
+            if (!WriteAll(g_framePipe, header, 16) || !WriteAll(g_framePipe, jpegPtr, jpegLen)) {
+                CloseHandle(g_framePipe);
+                g_framePipe = INVALID_HANDLE_VALUE;
+            } else {
+                sent = true;
+            }
+        }
+    }
+    GlobalUnlock(hGlob);
+
+    if (sent) {
+        if (ctx.prevFrame.size() != rawLen) ctx.prevFrame.resize(rawLen);
+        std::memcpy(ctx.prevFrame.data(), raw, rawLen);
+        ctx.lastSendTick = now;
+    }
 }
 
 static void CalcOutSize(int srcW, int srcH, int& outW, int& outH) {
-    // 限制最大宽度 1280（720p），相比 1080p 字节数减少 56%，显著降低命名管道与 Electron IPC 延迟
+    // 限制最大宽度 1280（720p），配合 JPEG 编码单帧仅 ~50KB，极低延迟
     const int kMaxW = 1280;
     if (srcW > kMaxW) {
         outW = kMaxW;
@@ -340,34 +456,40 @@ static void CalcOutSize(int srcW, int srcH, int& outW, int& outH) {
 }
 
 static void CaptureLoop() {
+    CaptureCtx ctx;
     std::string attachedDesk;
-    std::vector<uint8_t> prevFrame;
-    DWORD lastSendTick = 0;
+    DWORD lastDeskCheck = 0;
     while (g_running) {
         if (!g_cap.active.load()) {
-            prevFrame.clear();
-            Sleep(50);
+            ctx.prevFrame.clear();
+            Sleep(40);
             continue;
         }
-        // 在独立短线程中先 SetThreadDesktop 再做 GDI 抓屏，避免桌面从 Winlogon 切回 Default 时报 ERROR_BUSY
-        std::string curDesk = QueryInputDesktopName();
-        if (!curDesk.empty() && curDesk != attachedDesk) {
-            if (!AttachInputDesktop(attachedDesk)) {
-                int capX = g_cap.x.load();
-                int capY = g_cap.y.load();
-                int capW = g_cap.w.load();
-                int capH = g_cap.h.load();
-                std::thread([capX, capY, capW, capH, &prevFrame, &lastSendTick]() {
-                    std::string tmp;
-                    AttachInputDesktop(tmp);
-                    int sw = capW > 0 ? capW : GetSystemMetrics(SM_CXSCREEN);
-                    int sh = capH > 0 ? capH : GetSystemMetrics(SM_CYSCREEN);
-                    int ow = sw, oh = sh;
-                    CalcOutSize(sw, sh, ow, oh);
-                    if (sw > 0 && sh > 0) CaptureOneFrame(capX, capY, sw, sh, ow, oh, prevFrame, lastSendTick);
-                }).join();
-                Sleep(60);
-                continue;
+        DWORD nowTick = GetTickCount();
+        // 每 250ms 检查一次桌面切换，避免每帧调用 OpenInputDesktop
+        if (attachedDesk.empty() || (nowTick - lastDeskCheck) >= 250) {
+            lastDeskCheck = nowTick;
+            std::string curDesk = QueryInputDesktopName();
+            if (!curDesk.empty() && curDesk != attachedDesk) {
+                if (!AttachInputDesktop(attachedDesk)) {
+                    int capX = g_cap.x.load();
+                    int capY = g_cap.y.load();
+                    int capW = g_cap.w.load();
+                    int capH = g_cap.h.load();
+                    int q = g_cap.quality.load();
+                    std::thread([capX, capY, capW, capH, q]() {
+                        std::string tmp;
+                        AttachInputDesktop(tmp);
+                        CaptureCtx tmpCtx;
+                        int sw = capW > 0 ? capW : GetSystemMetrics(SM_CXSCREEN);
+                        int sh = capH > 0 ? capH : GetSystemMetrics(SM_CYSCREEN);
+                        int ow = sw, oh = sh;
+                        CalcOutSize(sw, sh, ow, oh);
+                        if (sw > 0 && sh > 0) CaptureOneFrame(tmpCtx, capX, capY, sw, sh, ow, oh, q);
+                    }).join();
+                    Sleep(40);
+                    continue;
+                }
             }
         }
 
@@ -376,19 +498,20 @@ static void CaptureLoop() {
         int capW = g_cap.w.load();
         int capH = g_cap.h.load();
         int fps = std::max(1, std::min(30, g_cap.fps.load()));
+        int quality = g_cap.quality.load();
         DWORD frameMs = (DWORD)(1000 / fps);
         DWORD t0 = GetTickCount();
 
         if (capW <= 0) capW = GetSystemMetrics(SM_CXSCREEN);
         if (capH <= 0) capH = GetSystemMetrics(SM_CYSCREEN);
         if (capW <= 0 || capH <= 0) {
-            Sleep(100);
+            Sleep(80);
             continue;
         }
 
         int outW = capW, outH = capH;
         CalcOutSize(capW, capH, outW, outH);
-        CaptureOneFrame(capX, capY, capW, capH, outW, outH, prevFrame, lastSendTick);
+        CaptureOneFrame(ctx, capX, capY, capW, capH, outW, outH, quality);
 
         DWORD elapsed = GetTickCount() - t0;
         if (elapsed < frameMs) Sleep(frameMs - elapsed);
@@ -396,7 +519,13 @@ static void CaptureLoop() {
 }
 
 static int RunAgent() {
-    // 连接帧输出管道（允许 Electron 端作为服务端等待，或代理作为服务端）
+    ULONG_PTR gdipToken = 0;
+    Gdiplus::GdiplusStartupInput gdipIn;
+    if (Gdiplus::GdiplusStartup(&gdipToken, &gdipIn, nullptr) == Gdiplus::Ok) {
+        InitGdiplusJpeg();
+    }
+
+    // 抓屏线程
     std::thread capThread(CaptureLoop);
 
     // 帧管道监听线程：Electron 主进程连接 \\.\pipe\starry-night-frame-v1
@@ -409,7 +538,7 @@ static int RunAgent() {
                 kFramePipe,
                 PIPE_ACCESS_OUTBOUND,
                 PIPE_TYPE_BYTE | PIPE_WAIT,
-                1, 1024 * 1024, 1024 * 1024, 0,
+                1, 512 * 1024, 512 * 1024, 0,
                 sd ? &sa : nullptr);
             if (sd) LocalFree(sd);
             if (hp == INVALID_HANDLE_VALUE) {
@@ -435,6 +564,7 @@ static int RunAgent() {
 
     // 控制指令管道（由 Session 0 服务连接并转发指令）
     std::string deskName;
+    DWORD lastDeskAttach = 0;
     while (g_running) {
         SECURITY_ATTRIBUTES sa = {};
         PSECURITY_DESCRIPTOR sd = nullptr;
@@ -451,10 +581,16 @@ static int RunAgent() {
             continue;
         }
         if (ConnectNamedPipe(hp, nullptr) || GetLastError() == ERROR_PIPE_CONNECTED) {
+            PipeLineReader reader(hp);
             std::string line;
-            while (g_running && ReadLine(hp, line)) {
-                AttachInputDesktop(deskName);
+            while (g_running && reader.ReadLine(line)) {
+                DWORD nowTick = GetTickCount();
                 std::string cmd = JsonGetString(line, "cmd");
+                // 非高频指令或每隔 250ms 才重新确认一次桌面挂接，避免每条鼠标移动都调 OpenInputDesktop
+                if (cmd != "input" || deskName.empty() || (nowTick - lastDeskAttach) >= 250) {
+                    lastDeskAttach = nowTick;
+                    AttachInputDesktop(deskName);
+                }
                 if (cmd == "query-desktop") {
                     std::string cur = QueryInputDesktopName();
                     bool locked = (cur == "Winlogon" || cur == "winlogon");
@@ -468,7 +604,8 @@ static int RunAgent() {
                     g_cap.y.store((int)JsonGetNumber(line, "y", 0));
                     g_cap.w.store((int)JsonGetNumber(line, "w", 0));
                     g_cap.h.store((int)JsonGetNumber(line, "h", 0));
-                    g_cap.fps.store((int)JsonGetNumber(line, "fps", 12));
+                    g_cap.fps.store((int)JsonGetNumber(line, "fps", 20));
+                    g_cap.quality.store((int)JsonGetNumber(line, "quality", 62));
                     g_cap.active.store(true);
                     WriteLine(hp, "{\"ok\":true}");
                 } else if (cmd == "stop-capture") {
@@ -505,6 +642,7 @@ static int RunAgent() {
     g_running.store(false);
     if (capThread.joinable()) capThread.join();
     if (frameServer.joinable()) frameServer.detach();
+    if (gdipToken) Gdiplus::GdiplusShutdown(gdipToken);
     return 0;
 }
 
@@ -605,8 +743,9 @@ static bool SendAgentCommand(const std::string& jsonLine, std::string& reply) {
 }
 
 static void HandleCtrlClient(HANDLE hp) {
+    PipeLineReader reader(hp);
     std::string line;
-    while (g_running && ReadLine(hp, line)) {
+    while (g_running && reader.ReadLine(line)) {
         std::string cmd = JsonGetString(line, "cmd");
         if (cmd == "ping") {
             DWORD sid = WTSGetActiveConsoleSessionId();
