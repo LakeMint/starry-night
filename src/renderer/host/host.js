@@ -74,7 +74,7 @@
     cursorBusy: false,
     cursorCount: 0,          // 累计发出的光标更新数（视频日志里折算成每秒次数）
     vlog: null,              // 上次视频统计采样 {stats, cursor}
-    timers: { connect: null, disconnect: null, ping: null, clip: null, abr: null, iceLog: null, cursor: null, vlog: null, displays: null, resList: null, perf: null },
+    timers: { connect: null, disconnect: null, ping: null, clip: null, abr: null, iceLog: null, cursor: null, vlog: null, displays: null, resList: null, perf: null, svcWatch: null },
     t0: Date.now(),          // 会话开始时间（日志里的关键时间点都相对它）
     iceKey: '',              // 上次记日志的选中候选对
     firstFrameLogged: false,
@@ -317,7 +317,53 @@
       off();
       try { ED.stopServiceCapture(); } catch (e) { /* ignore */ }
     };
+    startServiceDesktopWatch();
     return stream;
+  }
+
+  /**
+   * 当处于系统服务抓屏模式时，定期检测是否已解锁回到 Default 桌面：
+   * 连续 2 次确认已解锁，自动尝试切回 Chromium 原生 60fps desktopCapturer 抓屏，避免解锁后仍卡在 GDI 抓屏。
+   */
+  function startServiceDesktopWatch() {
+    if (state.timers.svcWatch) clearInterval(state.timers.svcWatch);
+    if (typeof ED.getServiceDesktop !== 'function') return;
+    var unlockedHits = 0;
+    var trying = false;
+    state.timers.svcWatch = setInterval(function () {
+      if (state.closing || !state.serviceStop) {
+        clearInterval(state.timers.svcWatch);
+        state.timers.svcWatch = null;
+        return;
+      }
+      if (trying) return;
+      ED.getServiceDesktop().then(function (info) {
+        if (!info || !info.ok || info.locked || String(info.desktop || '').toLowerCase() !== 'default') {
+          unlockedHits = 0;
+          return;
+        }
+        unlockedHits++;
+        if (unlockedHits < 2) return;
+        trying = true;
+        unlockedHits = 0;
+        return ED.getDisplays().then(function (fresh) {
+          if (!Array.isArray(fresh) || !fresh.length) return;
+          var target = (state.current && fresh.find(function (d) { return String(d.id) === String(state.current.id); }))
+            || fresh.find(function (d) { return d.primary; }) || fresh[0];
+          if (!target || String(target.sourceId || '').indexOf('service:') === 0) return;
+          state.displays = fresh;
+          return recapture(target, '已解锁，切回原生 60fps 抓屏').then(function () {
+            log('已从系统服务模式自动切回原生抓屏');
+            if (state.timers.svcWatch) {
+              clearInterval(state.timers.svcWatch);
+              state.timers.svcWatch = null;
+            }
+          }).catch(function () {
+            // 桌面刚切换或无显示器时原生抓屏可能仍失败，继续保持服务模式，下次再试
+          });
+        }).finally(function () { trying = false; });
+      }).catch(function () { unlockedHits = 0; });
+    }, 1500);
   }
 
   async function captureDisplay(display) {
