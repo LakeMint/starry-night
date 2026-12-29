@@ -9,14 +9,15 @@
 !macro customCheckAppRunning
   ; 这个宏插在 electron-builder 自己的流程中间，借用 $0 前先保存，结束时还原
   Push $0
-  DetailPrint "正在关闭 繁星…"
+  DetailPrint "正在停止 繁星 服务与进程…"
+  nsExec::Exec `"$SYSDIR\sc.exe" stop StarryNightService`
+  Pop $0
+  nsExec::Exec `"$SYSDIR\taskkill.exe" /F /IM "starry-night-service.exe"`
+  Pop $0
   nsExec::Exec `"$SYSDIR\taskkill.exe" /F /T /IM "${APP_EXECUTABLE_FILENAME}"`
   Pop $0
-  ; 128 = 没有在运行的进程；其它返回值也不影响安装
-  ${if} $0 == 0
-    ; 等进程完全退出、释放文件
-    Sleep 1000
-  ${endIf}
+  ; 等进程完全退出、释放文件
+  Sleep 1000
   Pop $0
 !macroend
 

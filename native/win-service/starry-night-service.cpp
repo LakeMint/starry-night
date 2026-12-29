@@ -205,7 +205,8 @@ static void SendMouseInput(const std::string& type, int btn, double nx, double n
     } else if (type == "wh") {
         if (dy != 0) {
             inp.mi.dwFlags = MOUSEEVENTF_WHEEL;
-            inp.mi.mouseData = (DWORD)(dy);
+            // Web deltaY 向下为正，Windows MOUSEEVENTF_WHEEL 向下为负
+            inp.mi.mouseData = (DWORD)(-dy);
         } else if (dx != 0) {
             inp.mi.dwFlags = MOUSEEVENTF_HWHEEL;
             inp.mi.mouseData = (DWORD)(dx);
@@ -240,14 +241,73 @@ static void SendKeyInput(bool down, WORD vk) {
     SendInput(1, &inp, sizeof(INPUT));
 }
 
+static void CaptureOneFrame(int capX, int capY, int capW, int capH) {
+    HDC hScreen = GetDC(nullptr);
+    if (!hScreen) return;
+    HDC hMem = CreateCompatibleDC(hScreen);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = capW;
+    bmi.bmiHeader.biHeight = -capH; // top-down
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+
+    void* bits = nullptr;
+    HBITMAP hBmp = CreateDIBSection(hScreen, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (hMem && hBmp && bits) {
+        HGDIOBJ oldObj = SelectObject(hMem, hBmp);
+        if (BitBlt(hMem, 0, 0, capW, capH, hScreen, capX, capY, SRCCOPY | CAPTUREBLT)) {
+            uint32_t payloadLen = (uint32_t)(capW * capH * 4);
+            uint8_t header[16];
+            std::memcpy(header, "PPDF", 4);
+            uint32_t uw = (uint32_t)capW;
+            uint32_t uh = (uint32_t)capH;
+            std::memcpy(header + 4, &uw, 4);
+            std::memcpy(header + 8, &uh, 4);
+            std::memcpy(header + 12, &payloadLen, 4);
+
+            std::lock_guard<std::mutex> lk(g_framePipeMu);
+            if (g_framePipe != INVALID_HANDLE_VALUE) {
+                if (!WriteAll(g_framePipe, header, 16) || !WriteAll(g_framePipe, bits, payloadLen)) {
+                    CloseHandle(g_framePipe);
+                    g_framePipe = INVALID_HANDLE_VALUE;
+                }
+            }
+        }
+        SelectObject(hMem, oldObj);
+    }
+    if (hBmp) DeleteObject(hBmp);
+    if (hMem) DeleteDC(hMem);
+    ReleaseDC(nullptr, hScreen);
+}
+
 static void CaptureLoop() {
-    std::string deskName;
+    std::string attachedDesk;
     while (g_running) {
         if (!g_cap.active.load()) {
             Sleep(50);
             continue;
         }
-        AttachInputDesktop(deskName);
+        // 在独立短线程中先 SetThreadDesktop 再做 GDI 抓屏，避免桌面从 Winlogon 切回 Default 时报 ERROR_BUSY
+        std::string curDesk = QueryInputDesktopName();
+        if (!curDesk.empty() && curDesk != attachedDesk) {
+            if (!AttachInputDesktop(attachedDesk)) {
+                int capX = g_cap.x.load();
+                int capY = g_cap.y.load();
+                int capW = g_cap.w.load();
+                int capH = g_cap.h.load();
+                std::thread([capX, capY, capW, capH]() {
+                    std::string tmp;
+                    AttachInputDesktop(tmp);
+                    int w = capW > 0 ? capW : GetSystemMetrics(SM_CXSCREEN);
+                    int h = capH > 0 ? capH : GetSystemMetrics(SM_CYSCREEN);
+                    if (w > 0 && h > 0) CaptureOneFrame(capX, capY, w, h);
+                }).join();
+                Sleep(80);
+                continue;
+            }
+        }
 
         int capX = g_cap.x.load();
         int capY = g_cap.y.load();
@@ -264,47 +324,7 @@ static void CaptureLoop() {
             continue;
         }
 
-        HDC hScreen = GetDC(nullptr);
-        if (!hScreen) {
-            Sleep(100);
-            continue;
-        }
-        HDC hMem = CreateCompatibleDC(hScreen);
-        BITMAPINFO bmi = {};
-        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = capW;
-        bmi.bmiHeader.biHeight = -capH; // top-down
-        bmi.bmiHeader.biPlanes = 1;
-        bmi.bmiHeader.biBitCount = 32;
-        bmi.bmiHeader.biCompression = BI_RGB;
-
-        void* bits = nullptr;
-        HBITMAP hBmp = CreateDIBSection(hScreen, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
-        if (hMem && hBmp && bits) {
-            HGDIOBJ oldObj = SelectObject(hMem, hBmp);
-            if (BitBlt(hMem, 0, 0, capW, capH, hScreen, capX, capY, SRCCOPY | CAPTUREBLT)) {
-                uint32_t payloadLen = (uint32_t)(capW * capH * 4);
-                uint8_t header[16];
-                std::memcpy(header, "PPDF", 4);
-                uint32_t uw = (uint32_t)capW;
-                uint32_t uh = (uint32_t)capH;
-                std::memcpy(header + 4, &uw, 4);
-                std::memcpy(header + 8, &uh, 4);
-                std::memcpy(header + 12, &payloadLen, 4);
-
-                std::lock_guard<std::mutex> lk(g_framePipeMu);
-                if (g_framePipe != INVALID_HANDLE_VALUE) {
-                    if (!WriteAll(g_framePipe, header, 16) || !WriteAll(g_framePipe, bits, payloadLen)) {
-                        CloseHandle(g_framePipe);
-                        g_framePipe = INVALID_HANDLE_VALUE;
-                    }
-                }
-            }
-            SelectObject(hMem, oldObj);
-        }
-        if (hBmp) DeleteObject(hBmp);
-        if (hMem) DeleteDC(hMem);
-        ReleaseDC(nullptr, hScreen);
+        CaptureOneFrame(capX, capY, capW, capH);
 
         DWORD elapsed = GetTickCount() - t0;
         if (elapsed < frameMs) Sleep(frameMs - elapsed);
