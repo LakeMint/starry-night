@@ -163,15 +163,22 @@ function connectFramePipe(onFrame, retry = 10) {
   tryConnect(retry);
 }
 
+let isCapturingFlag = false;
+function isCapturing() {
+  return isCapturingFlag;
+}
+
 async function startCapture(opts, onFrame) {
   const { x = 0, y = 0, width = 1920, height = 1080, fps = 12 } = opts || {};
   const res = await sendControl({ cmd: 'start-capture', x, y, w: width, h: height, fps }, 2500);
   if (!res || !res.ok) return { ok: false, err: (res && res.err) || 'service-unavailable' };
+  isCapturingFlag = true;
   connectFramePipe(onFrame);
   return { ok: true };
 }
 
 async function stopCapture() {
+  isCapturingFlag = false;
   stopFramePipe();
   await sendControl({ cmd: 'stop-capture' }, 1000);
 }
@@ -303,6 +310,7 @@ module.exports = {
   getDesktopInfo,
   isAvailable,
   isLockedDesktop,
+  isCapturing,
   startCapture,
   stopCapture,
   sendInput,

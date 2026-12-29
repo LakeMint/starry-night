@@ -96,6 +96,11 @@ function handle(evt, ctx) {
   if (evt.t !== 'release-all') noteRemoteInput();
   if (process.platform === 'win32' && evt.t !== 'release-all') {
     const sb = require('./service-bridge');
+    // 只要正在使用服务抓屏（如锁屏/安全桌面），或检测到锁屏桌面，一律通过 StarryNightService 注入
+    if (sb.isCapturing()) {
+      sb.sendInput(evt).catch(() => {});
+      return;
+    }
     sb.isLockedDesktop().then((locked) => {
       if (locked) return sb.sendInput(evt);
       return false;

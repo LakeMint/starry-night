@@ -258,12 +258,11 @@
       }
       var src = frame.bgra;
       var dst = imgData.data;
-      var n = Math.min(src.length, dst.length);
-      for (var i = 0; i < n; i += 4) {
-        dst[i] = src[i + 2];
-        dst[i + 1] = src[i + 1];
-        dst[i + 2] = src[i];
-        dst[i + 3] = 255;
+      // v2 服务代理已在 C++ 端完成 BGRA→RGBA 与 Alpha=255，直接整块内存拷贝，省掉 200 万次 JS 循环
+      if (src.length === dst.length) {
+        dst.set(src);
+      } else {
+        dst.set(src.subarray(0, Math.min(src.length, dst.length)));
       }
       ctx.putImageData(imgData, 0, 0);
     });
