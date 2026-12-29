@@ -279,6 +279,18 @@
 
     var off = ED.onServiceFrame(function (frame) {
       if (!frame || !frame.width || !frame.height) return;
+      if (frame.delta && frame.rgba) {
+        if (canvas.width !== frame.width || canvas.height !== frame.height) {
+          canvas.width = frame.width;
+          canvas.height = frame.height;
+        }
+        var dArr = frame.rgba instanceof Uint8ClampedArray
+          ? frame.rgba
+          : new Uint8ClampedArray(frame.rgba.buffer || frame.rgba, frame.rgba.byteOffset || 0, frame.rgba.byteLength || frame.rgba.length);
+        var patch = new ImageData(dArr, frame.w, frame.h);
+        ctx.putImageData(patch, frame.x, frame.y);
+        return;
+      }
       if (frame.jpeg) {
         drawJpegFrame(frame);
         return;

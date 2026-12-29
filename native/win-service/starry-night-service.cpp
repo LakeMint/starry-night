@@ -168,7 +168,8 @@ struct CaptureCfg {
     std::atomic<int> y{0};
     std::atomic<int> w{0};
     std::atomic<int> h{0};
-    std::atomic<int> fps{20};
+    std::atomic<int> maxW{1280};
+    std::atomic<int> fps{30};
     std::atomic<int> quality{62};
 };
 
@@ -273,7 +274,7 @@ static bool AttachInputDesktop(std::string& attachedName) {
     return false;
 }
 
-static void SendMouseInput(const std::string& type, int btn, double nx, double ny, int dx, int dy) {
+static void SendMouseInput(const std::string& type, int btn, double nx, double ny, int dx, int dy, bool hasPhys, int physX, int physY) {
     int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
     int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
     int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
@@ -284,17 +285,28 @@ static void SendMouseInput(const std::string& type, int btn, double nx, double n
     INPUT inp = {};
     inp.type = INPUT_MOUSE;
     if (type == "mm") {
-        int sw = GetSystemMetrics(SM_CXSCREEN);
-        int sh = GetSystemMetrics(SM_CYSCREEN);
-        if (sw <= 0) sw = vw;
-        if (sh <= 0) sh = vh;
-        int px = std::max(0, std::min(sw - 1, (int)(nx * sw)));
-        int py = std::max(0, std::min(sh - 1, (int)(ny * sh)));
+        int px = 0, py = 0;
+        if (hasPhys) {
+            px = std::max(vx, std::min(vx + vw - 1, physX));
+            py = std::max(vy, std::min(vy + vh - 1, physY));
+        } else {
+            int sw = GetSystemMetrics(SM_CXSCREEN);
+            int sh = GetSystemMetrics(SM_CYSCREEN);
+            if (sw <= 0) sw = vw;
+            if (sh <= 0) sh = vh;
+            px = std::max(0, std::min(sw - 1, (int)(nx * sw)));
+            py = std::max(0, std::min(sh - 1, (int)(ny * sh)));
+        }
         SetCursorPos(px, py);
         inp.mi.dx = (LONG)((double)(px - vx) * 65535.0 / std::max(1, vw - 1));
         inp.mi.dy = (LONG)((double)(py - vy) * 65535.0 / std::max(1, vh - 1));
         inp.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
     } else if (type == "md" || type == "mu") {
+        if (hasPhys) {
+            int px = std::max(vx, std::min(vx + vw - 1, physX));
+            int py = std::max(vy, std::min(vy + vh - 1, physY));
+            SetCursorPos(px, py);
+        }
         bool down = (type == "md");
         if (btn == 0) inp.mi.dwFlags = down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
         else if (btn == 1) inp.mi.dwFlags = down ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_MIDDLEUP;
@@ -314,6 +326,31 @@ static void SendMouseInput(const std::string& type, int btn, double nx, double n
     } else {
         return;
     }
+    SendInput(1, &inp, sizeof(INPUT));
+}
+
+// 动态加载 sas.dll 发送 Ctrl+Alt+Del（仅 Session 0 服务或高权限可用）
+static bool TriggerSendSas() {
+    HMODULE hSas = LoadLibraryW(L"sas.dll");
+    if (!hSas) return false;
+    typedef VOID (WINAPI *SendSasFn)(BOOL AsUser);
+    auto fn = reinterpret_cast<SendSasFn>(GetProcAddress(hSas, "SendSAS"));
+    if (!fn) {
+        FreeLibrary(hSas);
+        return false;
+    }
+    fn(FALSE);
+    FreeLibrary(hSas);
+    return true;
+}
+
+static void WakeDisplayScreen() {
+    SetThreadExecutionState(ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED | ES_AWAYMODE_REQUIRED);
+    INPUT inp = {};
+    inp.type = INPUT_MOUSE;
+    inp.mi.dx = 0;
+    inp.mi.dy = 0;
+    inp.mi.dwFlags = MOUSEEVENTF_MOVE;
     SendInput(1, &inp, sizeof(INPUT));
 }
 
@@ -376,13 +413,89 @@ static void CaptureOneFrame(
     uint32_t rawLen = (uint32_t)(outW * outH * 4);
     uint8_t* raw = static_cast<uint8_t*>(ctx.bits);
     DWORD now = GetTickCount();
-    bool same = (ctx.prevFrame.size() == rawLen && std::memcmp(ctx.prevFrame.data(), raw, rawLen) == 0);
-    if (same && (now - ctx.lastSendTick) < 2000) return;
 
-    // 无帧管道连接时不浪费 JPEG 编码 CPU
+    // 无帧管道连接时不浪费编码 CPU
     {
         std::lock_guard<std::mutex> lk(g_framePipeMu);
         if (g_framePipe == INVALID_HANDLE_VALUE) return;
+    }
+
+    bool firstOrResized = (ctx.prevFrame.size() != rawLen);
+    // 优先计算最小脏矩形包围盒（PPDR）：动鼠标/打密码只传局部几 KB，比整帧传输快一个数量级！
+    if (!firstOrResized) {
+        int minX = outW, minY = outH, maxX = -1, maxY = -1;
+        const uint32_t* curPx = reinterpret_cast<const uint32_t*>(raw);
+        const uint32_t* prevPx = reinterpret_cast<const uint32_t*>(ctx.prevFrame.data());
+        for (int y = 0; y < outH; y++) {
+            const uint32_t* cRow = curPx + y * outW;
+            const uint32_t* pRow = prevPx + y * outW;
+            if (std::memcmp(cRow, pRow, (size_t)outW * 4) != 0) {
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                int lx = 0;
+                while (lx < outW && cRow[lx] == pRow[lx]) lx++;
+                int rx = outW - 1;
+                while (rx > lx && cRow[rx] == pRow[rx]) rx--;
+                if (lx < minX) minX = lx;
+                if (rx > maxX) maxX = rx;
+            }
+        }
+        if (maxX < minX || maxY < minY) {
+            if ((now - ctx.lastSendTick) < 2000) return;
+        } else {
+            int dw = maxX - minX + 1;
+            int dh = maxY - minY + 1;
+            uint32_t dirtyPixels = (uint32_t)(dw * dh);
+            uint32_t totalPixels = (uint32_t)(outW * outH);
+            // 当变化面积小于整屏 45% 时直接发送 PPDR 增量矩形（RGBA）
+            if (dirtyPixels * 100 < totalPixels * 45) {
+                uint32_t deltaLen = dirtyPixels * 4;
+                std::vector<uint8_t> rgba(deltaLen);
+                for (int row = 0; row < dh; row++) {
+                    const uint8_t* srcRow = raw + ((size_t)(minY + row) * outW + minX) * 4;
+                    uint8_t* dstRow = rgba.data() + (size_t)row * dw * 4;
+                    for (int col = 0; col < dw; col++) {
+                        dstRow[col * 4] = srcRow[col * 4 + 2];
+                        dstRow[col * 4 + 1] = srcRow[col * 4 + 1];
+                        dstRow[col * 4 + 2] = srcRow[col * 4];
+                        dstRow[col * 4 + 3] = 255;
+                    }
+                }
+                uint8_t hdr[32];
+                std::memcpy(hdr, "PPDR", 4);
+                uint32_t uw = (uint32_t)outW, uh = (uint32_t)outH;
+                uint32_t ux = (uint32_t)minX, uy = (uint32_t)minY;
+                uint32_t udw = (uint32_t)dw, udh = (uint32_t)dh;
+                std::memcpy(hdr + 4, &uw, 4);
+                std::memcpy(hdr + 8, &uh, 4);
+                std::memcpy(hdr + 12, &ux, 4);
+                std::memcpy(hdr + 16, &uy, 4);
+                std::memcpy(hdr + 20, &udw, 4);
+                std::memcpy(hdr + 24, &udh, 4);
+                std::memcpy(hdr + 28, &deltaLen, 4);
+
+                bool sent = false;
+                {
+                    std::lock_guard<std::mutex> lk(g_framePipeMu);
+                    if (g_framePipe != INVALID_HANDLE_VALUE) {
+                        if (!WriteAll(g_framePipe, hdr, 32) || !WriteAll(g_framePipe, rgba.data(), deltaLen)) {
+                            CloseHandle(g_framePipe);
+                            g_framePipe = INVALID_HANDLE_VALUE;
+                        } else {
+                            sent = true;
+                        }
+                    }
+                }
+                if (sent) {
+                    for (int row = 0; row < dh; row++) {
+                        size_t off = ((size_t)(minY + row) * outW + minX) * 4;
+                        std::memcpy(ctx.prevFrame.data() + off, raw + off, (size_t)dw * 4);
+                    }
+                    ctx.lastSendTick = now;
+                }
+                return;
+            }
+        }
     }
 
     if (!g_hasJpegClsid || !ctx.EnsureStream()) return;
@@ -444,11 +557,11 @@ static void CaptureOneFrame(
 }
 
 static void CalcOutSize(int srcW, int srcH, int& outW, int& outH) {
-    // 限制最大宽度 1280（720p），配合 JPEG 编码单帧仅 ~50KB，极低延迟
-    const int kMaxW = 1280;
-    if (srcW > kMaxW) {
-        outW = kMaxW;
-        outH = std::max(2, (int)((double)srcH * kMaxW / srcW) & ~1);
+    int maxW = g_cap.maxW.load();
+    if (maxW <= 0) maxW = 1280;
+    if (srcW > maxW) {
+        outW = maxW;
+        outH = std::max(2, (int)((double)srcH * maxW / srcW) & ~1);
     } else {
         outW = srcW;
         outH = srcH;
@@ -497,7 +610,7 @@ static void CaptureLoop() {
         int capY = g_cap.y.load();
         int capW = g_cap.w.load();
         int capH = g_cap.h.load();
-        int fps = std::max(1, std::min(30, g_cap.fps.load()));
+        int fps = std::max(1, std::min(60, g_cap.fps.load()));
         int quality = g_cap.quality.load();
         DWORD frameMs = (DWORD)(1000 / fps);
         DWORD t0 = GetTickCount();
@@ -604,23 +717,38 @@ static int RunAgent() {
                     g_cap.y.store((int)JsonGetNumber(line, "y", 0));
                     g_cap.w.store((int)JsonGetNumber(line, "w", 0));
                     g_cap.h.store((int)JsonGetNumber(line, "h", 0));
-                    g_cap.fps.store((int)JsonGetNumber(line, "fps", 20));
+                    int mw = (int)JsonGetNumber(line, "maxW", 1280);
+                    if (mw > 0) g_cap.maxW.store(mw);
+                    g_cap.fps.store((int)JsonGetNumber(line, "fps", 30));
                     g_cap.quality.store((int)JsonGetNumber(line, "quality", 62));
                     g_cap.active.store(true);
+                    WriteLine(hp, "{\"ok\":true}");
+                } else if (cmd == "update-capture") {
+                    double mw = JsonGetNumber(line, "maxW", -1);
+                    double fp = JsonGetNumber(line, "fps", -1);
+                    if (mw > 0) g_cap.maxW.store((int)mw);
+                    if (fp >= 5 && fp <= 60) g_cap.fps.store((int)fp);
                     WriteLine(hp, "{\"ok\":true}");
                 } else if (cmd == "stop-capture") {
                     g_cap.active.store(false);
                     WriteLine(hp, "{\"ok\":true}");
+                } else if (cmd == "wake") {
+                    WakeDisplayScreen();
+                    WriteLine(hp, "{\"ok\":true}");
                 } else if (cmd == "input") {
                     std::string t = JsonGetString(line, "t");
                     if (t == "mm" || t == "md" || t == "mu" || t == "wh") {
+                        double px = JsonGetNumber(line, "px", -1e9);
+                        double py = JsonGetNumber(line, "py", -1e9);
+                        bool hasPhys = (px > -1e8 && py > -1e8);
                         SendMouseInput(
                             t,
                             (int)JsonGetNumber(line, "b", 0),
                             JsonGetNumber(line, "x", 0.0),
                             JsonGetNumber(line, "y", 0.0),
                             (int)JsonGetNumber(line, "dx", 0),
-                            (int)JsonGetNumber(line, "dy", 0));
+                            (int)JsonGetNumber(line, "dy", 0),
+                            hasPhys, (int)px, (int)py);
                     } else if (t == "kd" || t == "ku") {
                         SendKeyInput(t == "kd", (WORD)JsonGetNumber(line, "vk", 0));
                     }
@@ -756,17 +884,20 @@ static void HandleCtrlClient(HANDLE hp) {
                 bool locked = (desk == "Winlogon" || desk == "winlogon");
                 char buf[256];
                 std::snprintf(buf, sizeof(buf),
-                    "{\"ok\":true,\"version\":\"2\",\"sessionId\":%lu,\"desktop\":\"%s\",\"locked\":%s}",
+                    "{\"ok\":true,\"version\":\"3\",\"sessionId\":%lu,\"desktop\":\"%s\",\"locked\":%s,\"sas\":true,\"delta\":true}",
                     (unsigned long)sid, desk.c_str(), locked ? "true" : "false");
                 WriteLine(hp, buf);
             } else {
                 char buf[256];
                 std::snprintf(buf, sizeof(buf),
-                    "{\"ok\":true,\"version\":\"2\",\"sessionId\":%lu,\"desktop\":\"\",\"locked\":false}",
+                    "{\"ok\":true,\"version\":\"3\",\"sessionId\":%lu,\"desktop\":\"\",\"locked\":false,\"sas\":true,\"delta\":true}",
                     (unsigned long)sid);
                 WriteLine(hp, buf);
             }
-        } else if (cmd == "start-capture" || cmd == "stop-capture" || cmd == "input") {
+        } else if (cmd == "sas") {
+            bool ok = TriggerSendSas();
+            WriteLine(hp, ok ? "{\"ok\":true}" : "{\"ok\":false,\"err\":\"sas-failed\"}");
+        } else if (cmd == "start-capture" || cmd == "update-capture" || cmd == "stop-capture" || cmd == "input" || cmd == "wake") {
             std::string reply;
             if (SendAgentCommand(line, reply)) {
                 WriteLine(hp, reply);

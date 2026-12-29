@@ -65,3 +65,26 @@ test('parseFrames：支持 PPDJ JPEG 压缩帧与分包', () => {
   assert.ok(r2.frames[0].jpeg.equals(jpegData));
   assert.strictEqual(r2.rest.length, 0);
 });
+
+test('parseFrames：支持 PPDR 脏矩形增量帧', () => {
+  const { DELTA_HEADER_LEN } = require('../../src/main/service-bridge');
+  const rgba = Buffer.alloc(2 * 3 * 4, 0xaa);
+  const hdr = Buffer.alloc(DELTA_HEADER_LEN);
+  hdr.write('PPDR', 0, 'ascii');
+  hdr.writeUInt32LE(1280, 4);
+  hdr.writeUInt32LE(720, 8);
+  hdr.writeUInt32LE(10, 12);
+  hdr.writeUInt32LE(20, 16);
+  hdr.writeUInt32LE(2, 20);
+  hdr.writeUInt32LE(3, 24);
+  hdr.writeUInt32LE(rgba.length, 28);
+  const r = parseFrames(Buffer.concat([hdr, rgba]));
+  assert.strictEqual(r.frames.length, 1);
+  assert.strictEqual(r.frames[0].delta, true);
+  assert.strictEqual(r.frames[0].x, 10);
+  assert.strictEqual(r.frames[0].y, 20);
+  assert.strictEqual(r.frames[0].w, 2);
+  assert.strictEqual(r.frames[0].h, 3);
+  assert.strictEqual(r.frames[0].rgba.length, rgba.length);
+  assert.strictEqual(r.rest.length, 0);
+});

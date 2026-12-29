@@ -172,7 +172,7 @@ function createInputUtility(o) {
         }
       });
       proc.on('exit', () => finish(false, '子进程启动后立即退出'));
-      proc.postMessage({ type: 'init', fake: !!o.fake, userDataDir: o.userDataDir });
+      proc.postMessage({ type: 'init', fake: !!o.fake, userDataDir: typeof o.userDataDir === 'function' ? o.userDataDir() : o.userDataDir });
       proc.postMessage({ type: 'displays', table: o.displayTable() });
     });
   }
