@@ -186,12 +186,16 @@ static void SendMouseInput(const std::string& type, int btn, double nx, double n
     INPUT inp = {};
     inp.type = INPUT_MOUSE;
     if (type == "mm") {
-        int px = std::max(0, std::min(vw - 1, (int)(nx * vw)));
-        int py = std::max(0, std::min(vh - 1, (int)(ny * vh)));
-        inp.mi.dx = (LONG)((double)(px) * 65535.0 / std::max(1, vw - 1));
-        inp.mi.dy = (LONG)((double)(py) * 65535.0 / std::max(1, vh - 1));
+        int sw = GetSystemMetrics(SM_CXSCREEN);
+        int sh = GetSystemMetrics(SM_CYSCREEN);
+        if (sw <= 0) sw = vw;
+        if (sh <= 0) sh = vh;
+        int px = std::max(0, std::min(sw - 1, (int)(nx * sw)));
+        int py = std::max(0, std::min(sh - 1, (int)(ny * sh)));
+        SetCursorPos(px, py);
+        inp.mi.dx = (LONG)((double)(px - vx) * 65535.0 / std::max(1, vw - 1));
+        inp.mi.dy = (LONG)((double)(py - vy) * 65535.0 / std::max(1, vh - 1));
         inp.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
-        (void)vx; (void)vy;
     } else if (type == "md" || type == "mu") {
         bool down = (type == "md");
         if (btn == 0) inp.mi.dwFlags = down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
@@ -214,12 +218,25 @@ static void SendMouseInput(const std::string& type, int btn, double nx, double n
     SendInput(1, &inp, sizeof(INPUT));
 }
 
+static bool IsExtendedVk(WORD vk) {
+    switch (vk) {
+        case VK_INSERT: case VK_DELETE: case VK_HOME: case VK_END:
+        case VK_PRIOR: case VK_NEXT: case VK_LEFT: case VK_RIGHT:
+        case VK_UP: case VK_DOWN: case VK_RCONTROL: case VK_RMENU:
+        case VK_DIVIDE: case VK_NUMLOCK:
+            return true;
+        default:
+            return false;
+    }
+}
+
 static void SendKeyInput(bool down, WORD vk) {
     if (vk == 0) return;
     INPUT inp = {};
     inp.type = INPUT_KEYBOARD;
     inp.ki.wVk = vk;
-    inp.ki.dwFlags = down ? 0 : KEYEVENTF_KEYUP;
+    inp.ki.wScan = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+    inp.ki.dwFlags = (down ? 0 : KEYEVENTF_KEYUP) | (IsExtendedVk(vk) ? KEYEVENTF_EXTENDEDKEY : 0);
     SendInput(1, &inp, sizeof(INPUT));
 }
 

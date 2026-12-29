@@ -66,9 +66,19 @@ function warmUp() {
  * 只能对已通过验证码认证、正在被控（state === 'active'）且 DTLS 远端证书已核对通过的会话调用；
  * isStillValid 在异步启动子进程后再确认一次。
  */
-function attachHost(connId, wc, peerPlatform, isStillValid) {
+async function attachHost(connId, wc, peerPlatform, isStillValid) {
+  // 若 Windows 系统服务模式可用，统一走主进程 input.js handle()，以便在锁屏/Winlogon 与普通桌面之间无缝自动切换
+  if (process.platform === 'win32') {
+    try {
+      const sb = require('./service-bridge');
+      if (await sb.isAvailable()) {
+        console.log('[input] 检测到 StarryNightService 在线，禁用直连输入子进程以支持锁屏键鼠控制');
+        return false;
+      }
+    } catch (_) { /* ignore */ }
+  }
   const u = getUtility();
-  if (!u.enabled) return Promise.resolve(false);
+  if (!u.enabled) return false;
   return u.attach(connId, wc, peerPlatform, isStillValid).catch((e) => {
     console.log('[input-utility] 交付输入通道失败，改用主进程注入：', e && e.message);
     return false;

@@ -101,7 +101,7 @@ function sendControl(payload, timeoutMs = 1500) {
 }
 
 let cachedInfo = { at: 0, info: null };
-async function getDesktopInfo(maxAgeMs = 800) {
+async function getDesktopInfo(maxAgeMs = 300) {
   if (process.platform !== 'win32') return null;
   const now = Date.now();
   if (now - cachedInfo.at < maxAgeMs) return cachedInfo.info;
@@ -189,11 +189,108 @@ function formatInputCommand(evt) {
   return null;
 }
 
+// 串行化输入发送队列，确保锁屏下输密码（kd/ku）严格保序
+let inputChain = Promise.resolve();
+let inputSock = null;
+let inputBuf = '';
+let inputWaiters = [];
+
+function resetInputSock() {
+  if (inputSock) {
+    try { inputSock.destroy(); } catch (_) { /* ignore */ }
+    inputSock = null;
+  }
+  inputBuf = '';
+  const ws = inputWaiters;
+  inputWaiters = [];
+  for (const w of ws) w(false);
+}
+
+function getInputSock() {
+  if (inputSock && !inputSock.destroyed) return Promise.resolve(inputSock);
+  return new Promise((resolve) => {
+    const s = net.createConnection(CTRL_PIPE);
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const timer = setTimeout(() => {
+      try { s.destroy(); } catch (_) { /* ignore */ }
+      done(null);
+    }, 1000);
+    s.on('connect', () => {
+      clearTimeout(timer);
+      inputSock = s;
+      done(s);
+    });
+    s.on('data', (chunk) => {
+      inputBuf += chunk.toString('utf8');
+      let idx;
+      while ((idx = inputBuf.indexOf('\n')) !== -1) {
+        const line = inputBuf.slice(0, idx);
+        inputBuf = inputBuf.slice(idx + 1);
+        const w = inputWaiters.shift();
+        if (w) {
+          try {
+            const parsed = JSON.parse(line);
+            w(!!(parsed && parsed.ok));
+          } catch (_) {
+            w(false);
+          }
+        }
+      }
+    });
+    s.on('error', () => {
+      clearTimeout(timer);
+      if (inputSock === s) resetInputSock();
+      done(null);
+    });
+    s.on('close', () => {
+      if (inputSock === s) resetInputSock();
+    });
+  });
+}
+
+function sendInputOne(cmd) {
+  inputChain = inputChain.then(async () => {
+    const s = await getInputSock();
+    if (!s) return false;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        const i = inputWaiters.indexOf(done);
+        if (i !== -1) inputWaiters.splice(i, 1);
+        resolve(false);
+      }, 600);
+      const done = (ok) => {
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      inputWaiters.push(done);
+      try {
+        s.write(`${JSON.stringify(cmd)}\n`);
+      } catch (_) {
+        resetInputSock();
+        done(false);
+      }
+    });
+  });
+  return inputChain;
+}
+
 async function sendInput(evt) {
+  if (evt && evt.t === 'combo' && Array.isArray(evt.keys)) {
+    const vks = evt.keys.map((k) => codeToVk(k)).filter((v) => v > 0);
+    if (!vks.length) return false;
+    let ok = true;
+    for (const vk of vks) ok = (await sendInputOne({ cmd: 'input', t: 'kd', vk })) && ok;
+    for (let i = vks.length - 1; i >= 0; i--) ok = (await sendInputOne({ cmd: 'input', t: 'ku', vk: vks[i] })) && ok;
+    return ok;
+  }
   const cmd = formatInputCommand(evt);
   if (!cmd) return false;
-  const res = await sendControl(cmd, 800);
-  return !!(res && res.ok);
+  return sendInputOne(cmd);
 }
 
 module.exports = {
